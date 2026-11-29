@@ -84,10 +84,15 @@ All 12 behaviors fail on the previous checkpoint and pass on their own.
 ```
 
 Checkpoint 00 is a bare library, so the first test fails to compile. Checkpoints
-01–11 add one behavior at a time and register only the routes that exist at
-that step. Checkpoint 12 is the complete reference app and runs its 28-test
-suite. The count in each earlier checkpoint includes the unit tests carried by
-the modules already present.
+01–11 carry the final module code but register only the routes that exist at
+that step; the template base gains Pico at step 11. This keeps the snapshots
+small while making the behavior gate exact. Checkpoint 12 is the complete
+reference app and runs its 28-test suite. The count in each earlier checkpoint
+includes the unit tests carried by the modules already present.
+
+The checkpoints are behavior snapshots, not byte-for-byte historical copies of
+every file at that moment. The final reference app remains the source of truth
+for the book's code quotes.
 
 ## Visual and interaction pass
 
