@@ -4,3 +4,4 @@ dist/
 .playwright-mcp/
 reference/todo-web/target/
 reference/todo-web/todos.db*
+reference/checkpoints/target/

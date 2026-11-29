@@ -216,6 +216,7 @@ async fn unknown_routes_are_404_and_wrong_methods_are_405() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert!(body_text(response).await.contains("not found"));
 
     let response = app
         .oneshot(Request::get("/todos").body(Body::empty()).unwrap())

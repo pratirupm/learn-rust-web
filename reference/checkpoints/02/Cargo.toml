@@ -1,0 +1,13 @@
+[package]
+name = "todo-web-step02"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "todo_web"
+
+[dependencies]
+
+
+[dev-dependencies]
+

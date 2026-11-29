@@ -32,6 +32,7 @@ async fn unknown_routes_are_404_and_wrong_methods_are_405() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert!(body_text(response).await.contains("not found"));
 
     let response = app
         .oneshot(Request::get("/todos").body(Body::empty()).unwrap())
@@ -42,7 +43,8 @@ async fn unknown_routes_are_404_and_wrong_methods_are_405() {
 ```
 
 Run it. The 405 assertion passes already because axum knows `/todos` only
-accepts POST. The 404 assertion fails until a fallback is registered.
+accepts POST. The 404 status is already the default, but the body assertion fails
+until our fallback is registered and returns `not found`.
 
 ## The error type
 

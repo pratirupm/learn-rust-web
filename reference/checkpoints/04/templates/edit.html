@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Edit task{% endblock %}
+
+{% block content %}
+<h1>Edit task</h1>
+
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/todos/{{ todo.id }}">
+  <label for="title">Task</label>
+  <input type="text" id="title" name="title" value="{{ draft }}" required maxlength="200" autofocus>
+  <div role="group">
+    <button type="submit">Save</button>
+    <a href="/" role="button" class="secondary outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

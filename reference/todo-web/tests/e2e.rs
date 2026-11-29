@@ -277,10 +277,9 @@ async fn unknown_routes_are_404_and_wrong_methods_are_405() {
     let (_dir, db) = temp_db();
     let app = spawn_app(db).await;
 
-    assert_eq!(
-        app.get("/does-not-exist").await.status(),
-        StatusCode::NOT_FOUND
-    );
+    let response = app.get("/does-not-exist").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(response.text().await.unwrap(), "not found");
     assert_eq!(
         app.get("/todos").await.status(),
         StatusCode::METHOD_NOT_ALLOWED

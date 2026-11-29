@@ -23,6 +23,7 @@ The dev server runs at <http://localhost:4321/learn-rust-web/>.
 $ bun run lint         # house style
 $ bun run stats        # prose word counts
 $ bun run verify       # quoted code matches the reference app
+$ bun run checkpoints  # per-step tests pass, and fail on the previous step
 $ bun run app:check    # cargo fmt, clippy, tests
 $ bun run check        # Astro check, prose lint, code verification
 $ bun run build        # production site
@@ -38,6 +39,8 @@ public/fonts/            0xProto woff2 files and OFL license
 public/images/           screenshots of the finished app
 scripts/                 prose lint, stats, link checker, code verification
 reference/todo-web/      the tested reference app, not published
+reference/checkpoints/   generated per-step snapshots, not published
+scripts/                 prose lint, stats, link checker, code verification, checkpoints
 STYLE.md                 house style for every page
 CODE-STYLE.md            Rust web conventions
 rust-toolchain.toml      pinned Rust toolchain

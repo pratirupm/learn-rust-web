@@ -29,12 +29,12 @@ From the book root:
 
 ```console
 $ bun run check
-Result (11 files): 0 errors, 0 warnings, 0 hints
+Result (13 files): 0 errors, 0 warnings, 0 hints
 23 pages checked: 0 error(s), 0 warning(s)
 82 code block(s) checked: 0 problem(s)
 
 $ bun run stats
-23 pages, 12,949 prose words, 0 outside 500–2,000
+23 pages, 12,961 prose words, 0 outside 500–2,000
 
 $ bun run build
 24 page(s) built
@@ -47,6 +47,47 @@ All 892 internal links resolve.
 `reference/todo-web/`, ignoring layout whitespace but preserving string
 contents. A block that intentionally shows an intermediate state is marked
 `no-verify` with a reason.
+
+## Checkpoint progression
+
+`bun run checkpoints` rebuilds `reference/checkpoints/00…12`, runs `cargo test`
+in every checkpoint, then copies each step's test into the previous checkpoint
+and expects a failure.
+
+```console
+$ bun run checkpoints
+Checkpoint tests
+
+00: ok — 0 test(s) passed
+01: ok — 3 test(s) passed
+02: ok — 2 test(s) passed
+03: ok — 11 test(s) passed
+04: ok — 10 test(s) passed
+05: ok — 10 test(s) passed
+06: ok — 11 test(s) passed
+07: ok — 10 test(s) passed
+08: ok — 10 test(s) passed
+09: ok — 10 test(s) passed
+10: ok — 10 test(s) passed
+11: ok — 10 test(s) passed
+12: ok — 28 test(s) passed
+
+New-test progression
+
+step 01 on checkpoint 00: failed as expected
+...
+step 11 on checkpoint 10: failed as expected
+
+step 12: ship checkpoint — full reference suite, no new behavior test to fail first.
+
+All 12 behaviors fail on the previous checkpoint and pass on their own.
+```
+
+Checkpoint 00 is a bare library, so the first test fails to compile. Checkpoints
+01–11 add one behavior at a time and register only the routes that exist at
+that step. Checkpoint 12 is the complete reference app and runs its 28-test
+suite. The count in each earlier checkpoint includes the unit tests carried by
+the modules already present.
 
 ## Visual and interaction pass
 

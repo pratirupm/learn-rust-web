@@ -1,0 +1,24 @@
+[package]
+name = "todo-web-step08"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "todo_web"
+
+[dependencies]
+anyhow = "1.0.105"
+serde = { version = "1.0.229", features = ["derive"] }
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "sqlite", "macros"] }
+tokio = { version = "1.54.1", features = ["full"] }
+askama = "0.16.1"
+axum = "0.8.9"
+thiserror = "2.0.21"
+tower-http = { version = "0.7.1", features = ["trace"] }
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tower = { version = "0.5.3", features = ["util"] }
+http-body-util = "0.1.5"

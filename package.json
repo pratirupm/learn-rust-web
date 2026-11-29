@@ -12,6 +12,8 @@
     "stats": "bun scripts/stats.ts",
     "links": "bun scripts/check-links.ts",
     "verify": "bun scripts/verify.ts",
+    "checkpoints:build": "bun scripts/build-checkpoints.ts",
+    "checkpoints": "bun scripts/build-checkpoints.ts && bun scripts/checkpoints.ts",
     "app:check": "cd reference/todo-web && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "check": "astro check && bun run lint && bun run verify"
   },

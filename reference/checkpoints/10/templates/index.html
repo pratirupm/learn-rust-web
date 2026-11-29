@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Todo{% endblock %}
+
+{% block content %}
+<nav>
+  <ul>
+    <li><strong>Todo</strong></li>
+  </ul>
+  <ul>
+    <li><a href="/?filter=all"{% if filter == "all" %} aria-current="page"{% endif %}>All ({{ counts.total }})</a></li>
+    <li><a href="/?filter=active"{% if filter == "active" %} aria-current="page"{% endif %}>Active ({{ counts.active }})</a></li>
+    <li><a href="/?filter=done"{% if filter == "done" %} aria-current="page"{% endif %}>Done ({{ counts.done }})</a></li>
+  </ul>
+</nav>
+
+<hgroup>
+  <h1>Today</h1>
+  <p>{{ counts.active }} active &middot; {{ counts.done }} done</p>
+</hgroup>
+
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/todos">
+  <div role="group">
+    <input type="text" name="title" value="{{ draft }}" placeholder="What needs doing?" aria-label="New task" required maxlength="200" autofocus>
+    <button type="submit">Add</button>
+  </div>
+</form>
+
+{% if todos.is_empty() %}
+<p><em>Nothing here yet.</em></p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Done</th>
+      <th>Task</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for todo in todos %}
+    <tr>
+      <td>
+        <form method="post" action="/todos/{{ todo.id }}/toggle">
+          <button type="submit" class="{% if todo.done %}secondary{% else %}outline{% endif %}" aria-label="Toggle {{ todo.title }}">{% if todo.done %}&#10003;{% else %}&#9711;{% endif %}</button>
+        </form>
+      </td>
+      <td>{% if todo.done %}<del>{{ todo.title }}</del>{% else %}{{ todo.title }}{% endif %}</td>
+      <td>
+        <form method="post" action="/todos/{{ todo.id }}/delete">
+          <div role="group">
+            <button type="submit" formmethod="get" formaction="/todos/{{ todo.id }}/edit" class="secondary outline">Edit</button>
+            <button type="submit" class="secondary outline">Delete</button>
+          </div>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
