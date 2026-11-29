@@ -1,0 +1,103 @@
+---
+title: Set up your workbench
+description: Install Rust, check your tools, and create a folder for the project.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+You need Rust, Cargo, Git, curl, and a browser. You do not need Bun, Node, or
+any JavaScript tool to follow the book. Bun builds this website; it does not
+build your app.
+
+## Install Rust
+
+Use [rustup](https://rustup.rs/), the Rust installer. It puts `rustc` (the
+compiler), `cargo` (the build tool), and the standard tools on your path.
+
+On Linux or macOS:
+
+```console
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+On Windows, download and run `rustup-init.exe` from the same page, then open a
+new terminal.
+
+The book is checked with Rust 1.99.1. The project will contain a
+`rust-toolchain.toml` that asks rustup for that version, so you do not have to
+match it by hand.
+
+## Check the tools
+
+Open a new terminal and ask each tool for its version:
+
+```console
+$ rustc --version
+rustc 1.99.1 (58cf8f9c2 2026-10-13)
+$ cargo --version
+cargo 1.99.1 (5f94df478 2026-08-27)
+$ git --version
+git version 2.56.1
+$ curl --version
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0
+```
+
+The exact patch versions can differ. You need a working command for each. If
+`cargo` is missing, close the terminal, open a new one, and try again; rustup
+changes your shell path and the old terminal may not see it.
+
+<Aside type="note">
+`curl --version` may name a different version and a different platform. That is
+fine. The command exists, which is what the end-to-end tests need later.
+</Aside>
+
+## Make a folder
+
+Create one folder for the book's work. Any name you will remember is fine; the
+book uses `rust-web`.
+
+```console
+$ mkdir rust-web
+$ cd rust-web
+```
+
+Inside it, the first step creates a Cargo package named `todo-web`. The book
+will refer to `todo-web/` as the project folder for the rest of the way.
+
+## Git
+
+Check that Git knows who you are:
+
+```console
+$ git config --global user.name
+```
+
+If that prints nothing, set a name and an email:
+
+```console
+$ git config --global user.name "Your Name"
+$ git config --global user.email "you@example.com"
+```
+
+These appear in commits. Use whatever name and address you want; they do not
+need to match a hosting account.
+
+## An editor
+
+Use any editor with Rust support. VS Code with rust-analyzer, Zed, or Neovim
+with rust-analyzer all work. The book shows file names and code, not editor
+buttons.
+
+## A browser
+
+Any current browser will do. You will open `http://127.0.0.1:3000` and click
+around. Keep the developer tools nearby; the Network tab shows the redirects the
+book talks about.
+
+<Aside type="tip">
+You can follow the whole book with the terminal and a browser. When a step says
+“open the page”, leave the server running in one terminal and use another for
+commands.
+</Aside>
+
+Next: [write the first failing test](/learn-rust-web/part-1/one-failing-test/).
