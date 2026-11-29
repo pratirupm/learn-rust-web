@@ -31,10 +31,10 @@ From the book root:
 $ bun run check
 Result (11 files): 0 errors, 0 warnings, 0 hints
 23 pages checked: 0 error(s), 0 warning(s)
-72 code block(s) checked: 0 problem(s)
+82 code block(s) checked: 0 problem(s)
 
 $ bun run stats
-23 pages, 12,764 prose words, 0 outside 500–2,000
+23 pages, 12,949 prose words, 0 outside 500–2,000
 
 $ bun run build
 24 page(s) built

@@ -73,6 +73,29 @@ It keeps the temporary directory alive for the test and builds the app from a
 real database. `todo_web::app` does not exist yet, so the test fails to compile.
 That is the next step.
 
+The test file also needs its imports and a body helper:
+
+<!-- verify: tests/router.rs -->
+```rust title="tests/router.rs"
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use axum::response::Response;
+use http_body_util::BodyExt;
+use tower::ServiceExt;
+```
+
+<!-- verify: tests/router.rs -->
+```rust title="tests/router.rs"
+async fn body_text(response: Response) -> String {
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+```
+
+`BodyExt::collect` drains the response, and `from_utf8` turns the bytes into a
+string so the test can look for words.
+
 ## The router
 
 Create `src/web.rs` with the state and the health handler:

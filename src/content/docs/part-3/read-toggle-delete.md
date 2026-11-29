@@ -16,6 +16,51 @@ which row. If the row is gone, the answer is `404`, not a silent success.
 The list shows stored tasks. Toggling flips done and the page shows a struck
 title. Deleting removes the row. A missing id returns `404`.
 
+The test needs two helpers. The first creates a task through the form route:
+
+<!-- verify: tests/router.rs -->
+```rust title="tests/router.rs"
+async fn post_title(app: &Router, title: &str) -> Response {
+    app.clone()
+        .oneshot(
+            Request::post("/todos")
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!("title={}", urlencode(title))))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+```
+
+The second reads a page as text:
+
+<!-- verify: tests/router.rs -->
+```rust title="tests/router.rs"
+async fn get_text(app: &Router, path: &str) -> String {
+    let response = app
+        .clone()
+        .oneshot(Request::get(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    body_text(response).await
+}
+```
+
+A tiny encoder keeps spaces valid in a form body:
+
+<!-- verify: tests/router.rs -->
+```rust title="tests/router.rs"
+fn urlencode(value: &str) -> String {
+    value.replace(' ', "+")
+}
+```
+
+`+` is form encoding for a space. The helper is deliberately small; a general
+encoder belongs in a crate, and `reqwest` uses one in the outside tests.
+
+Now the test:
+
 Write the router test in `tests/router.rs`:
 
 <!-- verify: tests/router.rs -->

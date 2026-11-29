@@ -156,7 +156,8 @@ async fn index_page(
 
 The page struct grows the fields the template needs:
 
-```rust
+<!-- verify: src/web.rs -->
+```rust title="src/web.rs"
 #[derive(Template)]
 #[template(path = "index.html")]
 struct IndexPage {
@@ -172,6 +173,28 @@ struct IndexPage {
 `!error.is_empty()`. `draft` goes back into the input so the user does not lose
 what they typed. The `filter` and `counts` fields are used by the links and the
 summary.
+
+The template grows with the struct. Add the error notice above the form, and
+bind the draft into the input:
+
+```html
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/todos">
+  <div role="group">
+    <input type="text" name="title" value="{{ draft }}" placeholder="What needs doing?" aria-label="New task" required maxlength="200" autofocus>
+    <button type="submit">Add</button>
+  </div>
+</form>
+```
+
+The `value="{{ draft }}"` is what makes a failed submission keep the typed text.
+The error paragraph is the message from `validate_title`; the status code is
+`422`, so tools and tests can tell it apart from a successful page.
 
 Update the handler to use the helper:
 

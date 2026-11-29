@@ -39,8 +39,75 @@ struct TestApp {
 }
 ```
 
-The struct holds the address, the client, and the task handle. Dropping the
-struct aborts the server task:
+The file starts with the imports and the struct:
+
+<!-- verify: tests/e2e.rs -->
+```rust title="tests/e2e.rs"
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::time::Duration;
+
+use reqwest::redirect::Policy;
+use reqwest::{Client, Response, StatusCode};
+use tempfile::TempDir;
+use tokio::task::JoinHandle;
+```
+
+<!-- verify: tests/e2e.rs -->
+```rust title="tests/e2e.rs"
+struct TestApp {
+    addr: SocketAddr,
+    client: Client,
+    handle: JoinHandle<()>,
+}
+```
+
+The struct holds the address, the client, and the task handle. Small methods
+keep the tests readable:
+
+<!-- verify: tests/e2e.rs -->
+```rust title="tests/e2e.rs"
+impl TestApp {
+    fn url(&self, path: &str) -> String {
+        format!("http://{}{}", self.addr, path)
+    }
+
+    async fn get(&self, path: &str) -> Response {
+        self.client.get(self.url(path)).send().await.unwrap()
+    }
+
+    async fn get_text(&self, path: &str) -> String {
+        self.get(path).await.text().await.unwrap()
+    }
+
+    async fn post_form(&self, path: &str, title: &str) -> Response {
+        self.client
+            .post(self.url(path))
+            .form(&[("title", title)])
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn post(&self, path: &str) -> Response {
+        self.client.post(self.url(path)).send().await.unwrap()
+    }
+}
+```
+
+The temporary database helper returns both the directory and the path, so the
+directory stays alive for the test:
+
+<!-- verify: tests/e2e.rs -->
+```rust title="tests/e2e.rs"
+fn temp_db() -> (TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("todos.db");
+    (dir, path)
+}
+```
+
+Dropping the struct aborts the server task:
 
 <!-- verify: tests/e2e.rs -->
 ```rust title="tests/e2e.rs"
