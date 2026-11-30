@@ -4,7 +4,10 @@ A book about Rust, tests, and the web. We build a server-rendered todo app one
 failing test at a time: axum, Askama, SQLx with SQLite, tokio, and Pico CSS. No
 JavaScript, no frontend framework, no custom stylesheet.
 
-Status: **complete** — 4 start pages, 12 steps in four parts, and 6 appendices.
+Status: **complete and deployed** — 4 start pages, 12 steps in four parts, and
+6 appendices. The book is live at
+<https://pratirupm.github.io/learn-rust-web/>.
+
 The site is built with [Astro Starlight](https://starlight.astro.build/) and
 Bun. See [VERIFICATION.md](VERIFICATION.md) for the commands and results.
 

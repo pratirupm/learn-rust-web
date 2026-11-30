@@ -94,6 +94,16 @@ The checkpoints are behavior snapshots, not byte-for-byte historical copies of
 every file at that moment. The final reference app remains the source of truth
 for the book's code quotes.
 
+## Deployment
+
+- Repository: <https://github.com/pratirupm/learn-rust-web>
+- Live site: <https://pratirupm.github.io/learn-rust-web/>
+- Workflow run `46374911224`: verify 2m50s, build 16s, deploy 10s — all jobs
+  passed.
+- Live checks: home and a chapter return `200`; the title and page heading are
+  present; CSS and 0xProto load from `/learn-rust-web/`; the page has no
+  horizontal overflow; the chapter renders 15 code blocks.
+
 ## Visual and interaction pass
 
 Rendered in Playwright at 1440×900 and 390×844, light and dark:
@@ -123,9 +133,7 @@ chapter, mobile, dark). They are QA artifacts, not part of the published site.
 
 ## What was not tested
 
-- A real GitHub Pages deployment. The build uses the configured
-  `/learn-rust-web` base and the link checker resolves the built output; the
-  hosting workflow itself was not run.
+- A custom domain. The deployment uses the GitHub Pages project URL above.
 - Every page at every viewport. Representative landing, setup-adjacent, and
   code-heavy pages were rendered.
 - A screen-reader walkthrough with real assistive technology. The HTML, labels,
