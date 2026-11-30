@@ -129,17 +129,18 @@ Add a second test for an untaxed line, then run them:
     }
 ```
 
+Both cases now live beside the function they check.
+
 ```console
 $ cargo test
-running 3 tests
-test tests::a_plain_line_has_no_tax ... ok
-test tests::a_range_adds_every_number ... ok
+running 2 tests
 test tests::a_taxable_line_adds_ten_percent ... ok
+test tests::a_plain_line_has_no_tax ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
 
-The range test arrives below.
+The two receipt tests pass. The range test arrives below.
 
 ## Expressions, if, and loops
 
@@ -174,6 +175,20 @@ fn sum_to(limit: usize) -> i64 {
 
 `1 + 2 + 3` is 6. The test checks the loop boundary, where off-by-one errors live.
 
+Run all three tests:
+
+```console
+$ cargo test
+running 3 tests
+test tests::a_plain_line_has_no_tax ... ok
+test tests::a_range_adds_every_number ... ok
+test tests::a_taxable_line_adds_ten_percent ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+The receipt and range behaviors pass together.
+
 ## Run the whole program
 
 ```rust title="src/main.rs"
@@ -182,6 +197,8 @@ fn main() {
     println!("1 + 2 + 3 = {}", sum_to(3));
 }
 ```
+
+It calls the two functions and prints their results.
 
 ```console
 $ cargo run

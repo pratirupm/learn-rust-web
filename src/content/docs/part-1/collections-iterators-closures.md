@@ -42,6 +42,18 @@ println!("first: {}", tasks[0]);
 
 A `Vec<T>` owns its elements. Passing it by value moves the list; passing `&tasks` borrows it; passing `&mut tasks` allows changes such as `push`.
 
+The examples use this task type:
+
+```rust title="src/main.rs"
+#[derive(Debug, Clone, PartialEq)]
+struct Task {
+    title: String,
+    done: bool,
+}
+```
+
+The stats functions take a slice of these tasks.
+
 ## HashMap counts by key
 
 ```rust title="src/main.rs"
@@ -117,20 +129,37 @@ fn completion(tasks: &[Task]) -> String {
     let done = tasks.iter().filter(|task| task.done).count();
     format!("{done}/{} done", tasks.len())
 }
+
+fn open_titles(tasks: &[Task]) -> Vec<&str> {
+    tasks
+        .iter()
+        .filter(|task| !task.done)
+        .map(|task| task.title.as_str())
+        .collect()
+}
 ```
+
+The open list reuses the same chain with a different filter.
 
 Write the test before trusting the count:
 
 ```rust title="src/main.rs"
 #[test]
 fn completion_counts_done_tasks() {
-    assert_eq!(completion(&sample()), "1/2 done");
+    let tasks = vec![
+        Task { title: String::from("write tests"), done: false },
+        Task { title: String::from("write docs"), done: true },
+    ];
+    assert_eq!(completion(&tasks), "1/2 done");
 }
 ```
+
+The final suite also checks open titles, marking, word counts, and the move closure.
 
 An early version counted every task and failed:
 
 ```console
+$ cargo test
 assertion `left == right` failed
   left: "2/2 done"
  right: "1/2 done"
@@ -160,6 +189,8 @@ test tests::a_move_closure_owns_its_prefix ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
+
+All five behaviors pass.
 
 ## If something went wrong
 

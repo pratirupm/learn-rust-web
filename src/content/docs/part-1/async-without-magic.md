@@ -45,6 +45,7 @@ fn main() {
 `async fn` returns a future. Calling `pause` builds the future but does not run the sleep. The compiler warns:
 
 ```console
+$ cargo check
 warning: unused implementer of `Future` that must be used
  --> src/main.rs:9:5
   |
@@ -83,7 +84,10 @@ fn main() {
 }
 ```
 
+Compile it and the error names the rule.
+
 ```console
+$ cargo check
 error[E0728]: `await` is only allowed inside `async` functions and blocks
  --> src/main.rs:5:37
   |
@@ -136,12 +140,14 @@ async fn blocking_pause(ms: u64) {
 }
 ```
 
+Run it and the two waits stack up.
+
 ```console
 $ cargo run --bin blocking
 finished after 200.209678ms
 ```
 
-With one runtime thread, the first blocking call finished before the second could start. Use `tokio::time::sleep` for waiting. For unavoidable blocking work, use `tokio::task::spawn_blocking` so it runs on a separate thread.
+Both futures ran on one task, so the first blocking call finished before the second could start. Use `tokio::time::sleep` for waiting. For unavoidable blocking work, use `tokio::task::spawn_blocking` so it runs on a separate thread.
 
 ## Spawn and join
 
@@ -159,6 +165,7 @@ println!("{}", handle.await.unwrap());
 The spawned future must be `'static` and `Send`: it may outlive the current function and may run on another thread. Borrowing a local `String` fails:
 
 ```console
+$ cargo check
 error[E0373]: async block may outlive the current function, but it borrows `name`, which is owned by the current function
 help: to force the async block to take ownership of `name`, use the `move` keyword
 ```
@@ -176,6 +183,8 @@ async fn both_pauses_return_their_labels() {
     assert_eq!((first, second), ("a", "b"));
 }
 ```
+
+The test runner gives each test a runtime.
 
 ```console
 $ cargo test

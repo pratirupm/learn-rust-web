@@ -49,6 +49,7 @@ mod tests {
 Before the check existed, the test failed like this:
 
 ```console
+$ cargo test
 running 5 tests
 test tests::empty_title_is_rejected ... FAILED
 
@@ -127,6 +128,8 @@ fn main() -> Result<(), TitleError> {
 }
 ```
 
+Run it with a valid title:
+
 ```console
 $ cargo run
 ship it now (ship)
@@ -137,6 +140,7 @@ If the title were empty, the runtime would print `Error: Empty` and exit with a 
 `unwrap` and `expect` are shortcuts for tests and experiments. They turn `Err` into a panic:
 
 ```console
+$ cargo run
 thread 'main' (...) panicked at src/main.rs:
 called `Result::unwrap()` on an `Err` value: Empty
 ```
@@ -180,6 +184,8 @@ test tests::too_long_title_reports_the_limit ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
+
+All five behaviors pass, including the trim check from the start.
 
 ## If something went wrong
 

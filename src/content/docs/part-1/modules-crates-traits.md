@@ -67,6 +67,7 @@ fn main() {
 The crate name comes from the package name in `Cargo.toml`. `use` brings names into scope so the rest of the file can write `Task` instead of the full path. If `text` were declared with `mod text;` instead of `pub mod text;`, the binary would get:
 
 ```console
+$ cargo check
 error[E0603]: module `text` is private
  --> src/main.rs:2:14
   |

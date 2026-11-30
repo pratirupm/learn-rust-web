@@ -39,6 +39,8 @@ mod tests {
 }
 ```
 
+Run it before the function exists.
+
 ```console
 $ cargo test
 warning: unused import: `super::*`
@@ -99,6 +101,8 @@ fn main() {
 }
 ```
 
+Compile it and the second borrow is rejected.
+
 ```console
 $ cargo check
 error[E0499]: cannot borrow `title` as mutable more than once at a time
@@ -122,6 +126,8 @@ fn main() {
     println!("{first}");
 }
 ```
+
+This version is rejected for the same reason.
 
 ```console
 $ cargo check
@@ -188,6 +194,8 @@ fn main() {
 }
 ```
 
+Run it and the borrow ends before the push.
+
 ```console
 $ cargo run
 write
@@ -207,11 +215,15 @@ fn main() {
 }
 ```
 
+The output shows the added task and the borrowed first word.
+
 ```console
 $ cargo run
 3 tasks, first: write
 first word: two
 ```
+
+The tests check the same three behaviors.
 
 ```console
 $ cargo test
@@ -222,6 +234,8 @@ test tests::summarize_borrows_without_taking ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
+
+All three behaviors hold.
 
 ## If something went wrong
 

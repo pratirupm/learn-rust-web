@@ -49,6 +49,8 @@ fn main() {
 }
 ```
 
+Compile it and the compiler stops at the second use.
+
 ```console
 $ cargo check
 error[E0382]: borrow of moved value: `title`
@@ -102,6 +104,8 @@ mod tests {
 }
 ```
 
+Run the test before the function exists.
+
 ```console
 $ cargo test
 warning: unused import: `super::*`
@@ -139,6 +143,8 @@ fn main() {
 }
 ```
 
+The clone and the copy sit side by side.
+
 ```console
 $ cargo run
 two-owls
@@ -162,6 +168,8 @@ fn main() {
     println!("{view} {moved}");
 }
 ```
+
+Compile it and the error names the borrow and the move.
 
 ```console
 $ cargo check

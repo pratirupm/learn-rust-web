@@ -51,7 +51,18 @@ mod tests {
 ```
 
 The test names `Task` and `Filter` before they exist, so the compiler complains.
-That is the next edit.
+
+```console
+$ cargo test
+error[E0425]: cannot find type `Task` in this scope
+ --> src/main.rs:7:41
+  |
+7 |     fn task(title: &str, done: bool) -> Task {
+  |                                         ^^^^ not found in this scope
+...
+```
+
+The first error names the next thing to write. That is the next edit.
 
 ## The struct
 
@@ -67,7 +78,7 @@ pub struct Task {
 modules can read and set them; without `pub`, they stay private to the module.
 The derive line asks the compiler to generate `Debug` (printing in failures),
 `Clone` (explicit copies), and `PartialEq` (comparison in tests). The generated
-implementations compare every field in order.
+implementations compare every field in order, so tests can compare whole values.
 
 A method reads or changes the value:
 
@@ -215,6 +226,8 @@ cannot give away its `String`. Clone the title or hand back a `&str`.
 $ git add src/main.rs
 $ git commit -m "Model tasks and filters"
 ```
+
+The snapshot now includes the task model.
 
 ## Going deeper
 
