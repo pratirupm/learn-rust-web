@@ -110,22 +110,50 @@ The production flag is configuration, not a code change.
 
 <!-- verify: auth:src/web.rs -->
 ```rust
-async fn start_session(state: &AppState, user_id: i64) -> Result<Response, AppError> {
-    let token = auth::random_token();
-    let now = auth::now_unix();
-    db::create_session(
-        &state.pool,
-        &auth::hash_token(&token),
-        user_id,
-        now + auth::SESSION_TTL_SECONDS,
-        now,
-    )
-    .await?;
+async fn login(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<LoginForm>,
+) -> Result<Response, AppError> {
+    auth::check_csrf(&headers, &form.csrf)?;
+    let LoginForm {
+        csrf,
+        email: input_email,
+        password,
+    } = form;
 
-    Ok(redirect_with_cookie(
-        "/",
-        auth::session_cookie(&token, state.config.secure_cookies),
-    ))
+    let email =
+        auth::normalize_email(&input_email).unwrap_or_else(|| input_email.trim().to_lowercase());
+    let key = email.to_lowercase();
+    if state.limiter.is_limited(&key) {
+        return Err(AppError::RateLimited);
+    }
+
+    let user = db::user_by_email(&state.pool, &email).await?;
+    let password_ok = match &user {
+        Some(user) => auth::verify_password(password, user.password_hash.clone()).await,
+        None => {
+            // Spend the same Argon2 work for an unknown email.
+            auth::verify_password(password, DUMMY_PASSWORD_HASH.to_string()).await;
+            false
+        }
+    };
+
+    let Some(user) = user else {
+        state.limiter.record(&key);
+        return login_error(&state, &input_email, &csrf, GENERIC_LOGIN_ERROR);
+    };
+
+    if !password_ok {
+        state.limiter.record(&key);
+        return login_error(&state, &input_email, &csrf, GENERIC_LOGIN_ERROR);
+    }
+
+    if let Some(old_token) = auth::cookie_value(&headers, auth::SESSION_COOKIE) {
+        db::delete_session(&state.pool, &auth::hash_token(&old_token)).await?;
+    }
+
+    start_session(&state, user.id).await
 }
 ```
 
@@ -157,8 +185,6 @@ async fn start_session(state: &AppState, user_id: i64) -> Result<Response, AppEr
         auth::session_cookie(&token, state.config.secure_cookies),
     ))
 }
-
-fn is_unique_violation(error: &sqlx::Error) -> bool {
 ```
 
 ## Logout
@@ -207,7 +233,5 @@ hash means a leaked database gives an attacker no usable cookie, the same reason
 passwords are hashed.
 
 </details>
-
-Next: the account can get its password back without a support desk.
 
 Next: [password reset](/learn-rust-web/part-6/password-reset/).

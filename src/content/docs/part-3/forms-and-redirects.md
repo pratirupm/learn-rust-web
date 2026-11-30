@@ -120,7 +120,7 @@ async fn create(
 }
 ```
 
-The imports grow with the new tools:
+Replace the import block with the complete set:
 
 <!-- verify: src/web.rs -->
 ```rust title="src/web.rs"

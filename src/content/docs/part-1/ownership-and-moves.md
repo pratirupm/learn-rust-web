@@ -86,7 +86,7 @@ let copy = pages;
 println!("{pages} and {copy}");
 ```
 
-Both names work because copying an `i64` is a cheap bit copy with no heap data. `Copy` promises that duplicating the bits leaves two valid values. `String` cannot make that promise because it owns heap memory.
+Both names work because copying an `i32` is a cheap bit copy with no heap data. `Copy` promises that duplicating the bits leaves two valid values. `String` cannot make that promise because it owns heap memory.
 
 ## Functions take and return ownership
 

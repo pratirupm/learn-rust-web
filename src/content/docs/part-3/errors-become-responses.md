@@ -145,16 +145,11 @@ The route list ends with the fallback.
 ```
 
 `fallback` runs when no route matches. It returns a tuple of status and body;
-axum turns the tuple into a response. Put it on the router before
-`.with_state`.
+axum turns the tuple into a response. Add it to the router chain.
 
-Add the imports at the top of `src/web.rs`:
-
-```rust
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Redirect, Response};
-use crate::error::{AppError, html};
-```
+The imports for `StatusCode`, `IntoResponse`, `Redirect`, `Response`, and
+`AppError`/`html` were added with the form handler. If your file is missing one,
+add it at the top.
 
 Run the router tests:
 

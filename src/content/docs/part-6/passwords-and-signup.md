@@ -170,6 +170,15 @@ async fn signup(
 The response is the same whether the email was taken or the insert failed for a
 reason we do not want to expose.
 
+The duplicate-key check is one small helper:
+
+<!-- verify: auth:src/web.rs -->
+```rust
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    matches!(error, sqlx::Error::Database(error) if error.is_unique_violation())
+}
+```
+
 ## Do not log secrets
 
 Never put the password, the hash, or the session token in a log line. If a

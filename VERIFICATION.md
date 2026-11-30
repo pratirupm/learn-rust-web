@@ -42,12 +42,12 @@ release builds do not log the link.
 ```console
 $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
-44 pages checked: 0 error(s), 22 warning(s)
-97 code block(s) checked: 0 problem(s)
+44 pages checked: 0 error(s), 25 warning(s)
+98 code block(s) checked: 0 problem(s)
 Concept order is clean across 29 pages
 
 $ bun run stats
-44 pages, 29,002 prose words, 0 outside 500–2,000
+44 pages, 29,024 prose words, 0 outside 500–2,000
 
 $ bun run build
 45 page(s) built
@@ -56,7 +56,7 @@ $ bun run links
 All 2,655 internal links resolve.
 ```
 
-The 22 warnings are advisory style checks: code blocks followed directly by a
+The 25 warnings are advisory style checks: code blocks followed directly by a
 heading or another block, and a few long code blocks. They do not fail the
 gate. `bun run check` now also runs `stats --strict`.
 

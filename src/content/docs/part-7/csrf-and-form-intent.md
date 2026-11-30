@@ -85,7 +85,7 @@ are not trusted, use a session-bound synchronizer token and `__Host-` cookie
 names in production.
 :::
 
-`ct_eq` comes from the `subtle` crate. A normal `==` returns early on the first
+`constant_time_eq` wraps `subtle`'s `ct_eq`; `is_token` rejects malformed values. A normal `==` returns early on the first
 different byte and can leak information through timing. For a short random
 token the risk is small, but constant-time comparison is the correct habit.
 

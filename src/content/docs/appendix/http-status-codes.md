@@ -29,8 +29,8 @@ fetch it with GET.” The refresh then repeats a harmless GET.
 
 Both mean the input is wrong. The split in this app:
 
-- `400`: the query string or form encoding could not be deserialized. The shape
-  of the request is wrong.
+- `400`: the query string could not be deserialized. A form body failure is
+  `422`; a wrong content type is `415`.
 - `422`: the request parsed, but the values break a rule (empty title, title too
   long). The shape is fine; the content is not.
 

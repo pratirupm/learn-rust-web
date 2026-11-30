@@ -115,7 +115,13 @@ string so the test can look for words.
 
 ## The router
 
-Create `src/web.rs` with the state and the health handler:
+Create `src/web.rs` with its imports, state, and health handler:
+
+```rust title="src/web.rs"
+use axum::Router;
+use axum::routing::get;
+use sqlx::SqlitePool;
+```
 
 <!-- verify: src/web.rs -->
 ```rust title="src/web.rs"

@@ -90,12 +90,18 @@ Adapters transform or filter; consumers end the chain:
 
 ```rust title="src/main.rs"
 fn main() {
+    let mut tasks = vec![Task::new("write tests"), Task::new("write docs")];
+    tasks[0].finish();
+
     let done = tasks.iter().filter(|task| task.done).count();
     let titles: Vec<&str> = tasks
-    .iter()
-    .filter(|task| !task.done)
-    .map(|task| task.title.as_str())
-    .collect();
+        .iter()
+        .filter(|task| !task.done)
+        .map(|task| task.title.as_str())
+        .collect();
+
+    println!("{done} done, open: {titles:?}");
+}
 ```
 
 `filter` keeps items where the closure returns `true`. `map` turns each item into something else. `count` returns a number, and `collect` builds the `Vec`. The type annotation tells `collect` what to build; without it the compiler may ask for help.
@@ -217,7 +223,7 @@ Adapters such as `map` and `filter` do not run until a consumer asks for items. 
 <details>
 <summary>Other useful consumers</summary>
 
-`sum` adds numeric items, `max` returns the largest, `any` checks whether one item matches, and `find` returns the first match as an `Option`. `fold` carries an accumulator through the whole iterator, which covers many custom reductions.
+`sum` adds numeric items, `max` returns the largest as an `Option<T>`, `any` checks whether one item matches, and `find` returns the first match as an `Option`. `fold` carries an accumulator through the whole iterator, which covers many custom reductions.
 
 </details>
 

@@ -89,11 +89,11 @@ Compile it and the error names the rule.
 ```console
 $ cargo check
 error[E0728]: `await` is only allowed inside `async` functions and blocks
- --> src/main.rs:5:37
+ --> src/main.rs:4:37
   |
-4 | fn main() {
+3 | fn main() {
   | --------- this is not `async`
-5 |     sleep(Duration::from_millis(1)).await;
+4 |     sleep(Duration::from_millis(1)).await;
   |                                     ^^^^^ only allowed inside `async` functions and blocks
 ```
 
@@ -149,15 +149,28 @@ for waiting. For unavoidable blocking work, use `tokio::task::spawn_blocking` so
 `tokio::join!` works when the set of futures is known. `tokio::spawn` starts a task independently and returns a `JoinHandle`:
 
 ```rust title="src/main.rs"
-let handle = tokio::spawn(async {
-    sleep(Duration::from_millis(50)).await;
-    String::from("spawned")
-});
+#[tokio::main]
+async fn main() {
+    let handle = tokio::spawn(async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        String::from("spawned")
+    });
 
-println!("{}", handle.await.unwrap());
+    println!("{}", handle.await.unwrap());
+}
 ```
 
 The spawned future must be `'static` and `Send`: it may outlive the current function and may run on another thread. Borrowing a local `String` fails:
+
+```rust
+async fn example() {
+    let name = String::from("Ada");
+    let handle = tokio::spawn(async {
+        println!("{name}");
+    });
+    handle.await.unwrap();
+}
+```
 
 ```console
 $ cargo check

@@ -107,4 +107,4 @@ and a type system that catches whole classes of bugs before the program runs.
 The first chapters define each of these words again with a small example. Use
 this page as the big picture, not as a substitute for typing the code.
 
-Next: [set up your workbench](/learn-rust-web/start/setup/).
+Next: [HTTP, HTML, and SQL](/learn-rust-web/start/web-primer/).
