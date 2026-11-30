@@ -3,7 +3,7 @@ title: Collections, iterators, and closures
 description: Store many tasks in a Vec, count words in a HashMap, and transform lists with iterators.
 ---
 
-One task is a value. A todo list is many values, and the page needs counts by status and by word. Rust's standard library has a growable list, a key-value map, and iterators that walk them.
+One task is a value. A todo list is many values, and the page needs counts by status and by word. You met `Vec` in Borrowing and references; this chapter uses it in full, adds a key-value map, and introduces iterators that walk both.
 
 A closure is a small function you write where you need it. Iterators and closures fit together: `filter` keeps items, `map` changes them, `count` reduces them, and `collect` builds a new collection.
 

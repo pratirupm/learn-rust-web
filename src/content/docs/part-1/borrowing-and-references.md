@@ -18,6 +18,8 @@ We will write functions that read text, add to a list, and summarize a list. The
 | Immutable borrow | A `&T` reference that can only read. |
 | Mutable borrow | A `&mut T` reference that can read and change. |
 | Aliasing | More than one way to reach the same value. |
+| `Vec<T>` | A growable list of `T`. This chapter uses one; Collections covers it in full. |
+| `vec![...]` | Builds a `Vec` from a list of values. |
 | Slice | A borrowed view of a contiguous part of a collection. |
 | `&str` | A borrowed view of UTF-8 text. |
 | `&[T]` | A borrowed view of a sequence of `T`. |
@@ -73,7 +75,7 @@ fn add_task(tasks: &mut Vec<String>, title: &str) {
 }
 ```
 
-`&mut Vec<String>` borrows the list mutably because `push` may grow it. `title` stays `&str` because the function only reads it. `to_string()` creates the owned `String` the list stores.
+`Vec<T>` is a growable list of values, and `vec![...]` builds one from a list. `&mut Vec<String>` borrows the list mutably because `push` may grow it. `title` stays `&str` because the function only reads it. `to_string()` creates the owned `String` the list stores.
 
 ```rust title="src/main.rs"
     #[test]
@@ -263,6 +265,6 @@ A lifetime parameter names a region during which a reference is valid. `fn pick<
 
 </details>
 
-References let functions read and change without taking ownership. Next, structs and enums give those values a shape.
+References let functions read and change without taking ownership. Next, grouping data gives those values a shape.
 
 Next: [structs enums and match](/learn-rust-web/part-1/structs-enums-and-match/).

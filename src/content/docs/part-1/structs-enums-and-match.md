@@ -188,16 +188,21 @@ if let Some(task) = tasks.first() {
 
 ```rust
 #[test]
-fn filtering_agrees_with_counts() {
-    let tasks = vec![task("a", false), task("b", true), task("c", false)];
-    let active = tasks.iter().filter(|task| Filter::Active.matches(task)).count();
-    assert_eq!(active, 2);
+fn each_filter_matches_its_own_tasks() {
+    let open = task("a", false);
+    let done = task("b", true);
+
+    assert!(Filter::All.matches(&open));
+    assert!(Filter::All.matches(&done));
+    assert!(Filter::Active.matches(&open));
+    assert!(!Filter::Active.matches(&done));
+    assert!(Filter::Done.matches(&done));
+    assert!(!Filter::Done.matches(&open));
 }
 ```
 
-`iter()` borrows the list, `filter` keeps matching items, and `count` consumes
-the result. The filter is a value, so the test can use the same rule the app
-uses.
+`matches` takes a task and returns a boolean. The filter is a value, so the
+test can use the same rule the app uses without repeating the branches.
 
 ## If something went wrong
 

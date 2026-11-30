@@ -197,6 +197,6 @@ You can implement a trait for a type only if the trait or the type is local to y
 
 </details>
 
-Modules keep the code organized, and traits name the behavior. Next, async lets the program wait without blocking a thread.
+Modules keep the code organized, and traits name the behavior. Next, waiting without blocking a thread.
 
 Next: [async without magic](/learn-rust-web/part-1/async-without-magic/).

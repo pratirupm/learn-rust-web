@@ -218,6 +218,6 @@ All five behaviors pass, including the trim check from the start.
 
 </details>
 
-Tests and `Result` make failure part of the design. Next, collections and iterators put many values to work.
+Tests and `Result` make failure part of the design. Next, collections put many values to work.
 
 Next: [collections iterators closures](/learn-rust-web/part-1/collections-iterators-closures/).

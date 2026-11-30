@@ -44,10 +44,10 @@ $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
 45 pages checked: 0 error(s), 27 warning(s)
 99 code block(s) checked: 0 problem(s)
-Concept scan (curated terms, allowlisted previews) is clean across 29 pages
+Concept scan (curated terms, every occurrence, no page-wide allowlists) is clean across 9 Part 1 pages
 
 $ bun run stats
-45 pages, 29,388 prose words, 0 outside 500–2,000
+45 pages, 29,426 prose words, 0 outside 500–2,000
 
 $ bun run build
 46 page(s) built
@@ -133,7 +133,8 @@ Visual QA with Playwright at 1440×900 and 390×844:
   subdomains are untrusted.
 - HSTS is sent when `BASE_URL` is HTTPS; production must terminate TLS and not
   rely on proxy headers.
-- The concept scan is a curated term list with allowlisted previews, not a full
+- The concept scan is a curated term list. It checks every occurrence in the
+  nine Part 1 pages and uses no page-wide allowlists, but it is not a full
   semantic audit of every Rust concept.
 - Foundation/auth checkpoint probes often prove API absence with a compile
   failure; they are not assertion-level regressions for every step.

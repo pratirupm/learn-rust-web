@@ -211,7 +211,7 @@ Alternatively, finish using `view` before moving `title`. The borrow ends at its
 <details>
 <summary>What happens at the end of a scope?</summary>
 
-Rust calls `Drop::drop` for the type if one exists. `String` frees its heap block; a struct drops each field. Local variables drop in reverse declaration order; struct fields drop in field order. You can implement `Drop` for cleanup such as closing a file.
+Rust runs a value's cleanup code if it has one. `String` frees its heap block, and a value that contains other values drops them too. Local variables drop in reverse declaration order; contained values drop in declaration order. You can implement `Drop` for cleanup such as closing a file.
 
 </details>
 
