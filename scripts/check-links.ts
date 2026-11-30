@@ -75,6 +75,16 @@ for (const file of files) {
 	for (const match of attrs) {
 		const value = match[1] ?? '';
 		if (!value) continue;
+		if (
+			base !== '/' &&
+			value.startsWith('/') &&
+			!value.startsWith('//') &&
+			value !== base &&
+			!value.startsWith(`${base}/`)
+		) {
+			findings.push({ source: relative(root, file), href: `${value} (missing base)` });
+			continue;
+		}
 		const target = await resolveTarget(file, value);
 		if (target === null) continue;
 		checked++;

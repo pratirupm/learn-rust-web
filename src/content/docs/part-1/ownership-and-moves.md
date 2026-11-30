@@ -211,7 +211,7 @@ Alternatively, finish using `view` before moving `title`. The borrow ends at its
 <details>
 <summary>What happens at the end of a scope?</summary>
 
-Rust calls `Drop::drop` for the type if one exists. `String` frees its heap block; a struct drops each field. Values drop in reverse declaration order. You can implement `Drop` for cleanup such as closing a file.
+Rust calls `Drop::drop` for the type if one exists. `String` frees its heap block; a struct drops each field. Local variables drop in reverse declaration order; struct fields drop in field order. You can implement `Drop` for cleanup such as closing a file.
 
 </details>
 
@@ -223,3 +223,5 @@ Rust calls `Drop::drop` for the type if one exists. `String` frees its heap bloc
 </details>
 
 The move errors now have names and fixes. Next, references let a function look at a value without taking it away.
+
+Next: [borrowing and references](/learn-rust-web/part-1/borrowing-and-references/).

@@ -10,6 +10,16 @@ step is short on new Rust and long on evidence.
 The checks are the same ones the book's reference app runs. If they pass here,
 you have a project you can hand to another person without a tour.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| release profile | the optimized build settings |
+| `cargo fmt` | format the code |
+| clippy | the Rust linter |
+| tag | a named Git commit |
+| graceful shutdown | stop accepting work and finish in-flight requests |
+
 ## The behavior
 
 Formatting is clean, clippy is quiet with warnings treated as errors, every test
@@ -118,7 +128,7 @@ database:
 5. Stop the server, start it again, and confirm the tasks are still there.
 6. Repeat the click-through at a phone width, with JavaScript disabled.
 
-If all six pass, the app is done for this book.
+If all six pass, the single-user app is done; Part 6 turns it into a multi-user app.
 
 ## If something went wrong
 
@@ -159,12 +169,15 @@ topics, not Rust topics, and they are deliberately outside this book.
 <details>
 <summary>What is the next Rust step?</summary>
 
-The natural next project adds users and sessions: passwords, cookies, CSRF, and
-authorization. That is a different book. The Rust skills you built here —
+The single-user app is complete. The next part turns it into a multi-user app:
+users and sessions, passwords, cookies, CSRF, and authorization. Keep going in
+[Accounts and the schema](/learn-rust-web/part-6/accounts-and-schema/). The Rust skills you built here —
 ownership across handlers, typed errors, async tests, and SQL — carry over
 directly.
 
 </details>
 
-The app is complete. The appendices are a reference for the commands, errors,
-and words you met along the way.
+The single-user app is complete. Next, it grows accounts and security. Later,
+the appendices are a reference for the commands, errors, and words you met.
+
+Next: [accounts and the schema](/learn-rust-web/part-6/accounts-and-schema/).

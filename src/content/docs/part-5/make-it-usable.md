@@ -11,12 +11,23 @@ The fix is not a design system. Pico CSS is a classless stylesheet: it styles
 plain HTML elements, so the page needs semantic markup and almost no classes.
 One link in the layout, and the browser does the rest.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| CSS | the language that controls appearance |
+| classless | a stylesheet that styles plain elements |
+| ARIA label | an accessible name for a control |
+| focus | the control that receives keyboard input |
+| reflow | how a page rearranges at a different width |
+
 ## The behavior
 
 The page links Pico, every control has an accessible name, the list reflows on a
 narrow screen, and user text is escaped.
 
-The end-to-end tests already check the last two parts:
+The end-to-end tests check the Pico link and escaping. The accessible-name and
+reflow checks are a manual pass, not an automated test:
 
 <!-- verify: tests/e2e.rs -->
 ```rust title="tests/e2e.rs"

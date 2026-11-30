@@ -21,7 +21,7 @@ We will compute todo stats from a list and a map, then look at what the compiler
 | Key | The lookup value in a map. |
 | Entry | A map slot used to insert or update one key. |
 | Iterator | A value that produces items one at a time. |
-| Closure | An unnamed function written inline, such as `|task| task.done`. |
+| Closure | An unnamed function written inline, such as `\|task\| task.done`. |
 | Capture | A closure taking values from the surrounding scope. |
 | Adapter | An iterator method that returns another iterator, such as `map`. |
 | Consumer | An iterator method that produces a final value, such as `count`. |
@@ -30,12 +30,14 @@ We will compute todo stats from a list and a map, then look at what the compiler
 ## Vec is a growable list
 
 ```rust title="src/main.rs"
-let mut tasks = Vec::new();
-tasks.push(String::from("write tests"));
-tasks.push(String::from("write docs"));
+fn main() {
+    let mut tasks = Vec::new();
+    tasks.push(String::from("write tests"));
+    tasks.push(String::from("write docs"));
 
-println!("{} tasks", tasks.len());
-println!("first: {}", tasks[0]);
+    println!("{} tasks", tasks.len());
+    println!("first: {}", tasks[0]);
+}
 ```
 
 `Vec::new()` creates an empty list. `push` adds to the end and may reallocate. `len()` returns a `usize`, and `tasks[0]` reads the first element. Indexing past the end panics; `.get(0)` returns an `Option` instead.
@@ -87,8 +89,9 @@ An iterator produces items one at a time. The three common ways to start one dif
 Adapters transform or filter; consumers end the chain:
 
 ```rust title="src/main.rs"
-let done = tasks.iter().filter(|task| task.done).count();
-let titles: Vec<&str> = tasks
+fn main() {
+    let done = tasks.iter().filter(|task| task.done).count();
+    let titles: Vec<&str> = tasks
     .iter()
     .filter(|task| !task.done)
     .map(|task| task.title.as_str())
@@ -219,3 +222,5 @@ Adapters such as `map` and `filter` do not run until a consumer asks for items. 
 </details>
 
 Lists and maps hold the data. Next, modules and traits give a growing program structure.
+
+Next: [modules crates traits](/learn-rust-web/part-1/modules-crates-traits/).

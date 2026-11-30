@@ -1,0 +1,6 @@
+#[test]
+fn functions_return_values() {
+    assert_eq!(__CRATE__::add(2, 3), 5);
+    assert_eq!(__CRATE__::classify(0), "zero");
+    assert_eq!(__CRATE__::classify(-1), "negative");
+}

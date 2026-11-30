@@ -1,0 +1,4 @@
+#[tokio::test]
+async fn async_functions_are_awaited() {
+    assert_eq!(__CRATE__::add_later(2, 3).await, 5);
+}

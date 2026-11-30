@@ -8,25 +8,28 @@ database that lives in a single file. SQLx is a Rust library that sends SQL to
 it and turns rows back into Rust values. Neither one needs a server to install
 or a background service to keep running.
 
-We add the store before the web layer on purpose. The database is testable on
+If SQL, tables, or rows are new, read [the web primer](/learn-rust-web/start/web-primer/) first. We add the store before the web layer on purpose. The database is testable on
 its own, with a temporary file, no browser, and no port. When a test fails here,
 the problem is in the query or the schema, not in HTTP.
 
-## Add the dependencies
+## New words
 
-From inside `todo-web`:
+| Word | Meaning |
+|---|---|
+| SQL | the language for a relational database |
+| SQLite | a database stored in one file |
+| table | a named set of rows with the same columns |
+| row | one record in a table |
+| query | a request to read or change data |
+| bound parameter | a value sent separately from the SQL text |
+| connection pool | a small set of reusable database connections |
+| `.await` | pause this task until an async result is ready |
 
-```console
-$ cargo add sqlx --features runtime-tokio,sqlite,macros
-$ cargo add tokio --features full
-$ cargo add anyhow
-$ cargo add tempfile --dev
-```
+## The dependencies
 
-`runtime-tokio` tells SQLx to use tokio for its async work. `sqlite` enables the
-SQLite driver. `macros` provides the `FromRow` derive. `tokio` with `full`
-brings the async runtime and test macro. `anyhow` gives startup errors one type.
-`tempfile` is a test-only dependency that deletes its directory when the test ends.
+The previous step added `sqlx`, `tokio`, `anyhow`, `serde`, and `tempfile` to
+`Cargo.toml`. This chapter uses them. If you skipped that step, add them with
+the commands in the model chapter before continuing.
 
 ## The behavior
 
@@ -133,9 +136,9 @@ pub async fn init(path: &Path) -> anyhow::Result<SqlitePool> {
 ```
 
 `create_if_missing(true)` lets the first run create the file. WAL journal mode
-lets readers continue while a writer works, which matters when the end-to-end
-test sends writes at the same time. The busy timeout gives a writer five seconds
-to wait for the lock instead of failing immediately. Five connections are enough
+lets readers continue while a writer works. SQLite still serialises writers; the
+busy timeout gives a writer five seconds to wait for the lock instead of failing
+immediately. Five connections are enough
 for one small app.
 
 `CREATE TABLE IF NOT EXISTS` makes startup repeatable. The schema has an
@@ -213,7 +216,7 @@ running 2 tests
 test db::tests::create_and_list ... ok
 test db::tests::toggle_flips_done ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
 ```
 
 The `survives_reopen` and `update_and_delete` tests are already in the reference
@@ -222,9 +225,9 @@ same shape as the two above.
 
 ## If something went wrong
 
-**`error: failed to create database file`**: the directory in the path does not
-exist. `tempfile` creates one for tests; the app's `todos.db` lives beside the
-binary when you run it.
+**`(code: 14) unable to open database file`**: the directory in the path does not
+exist. `tempfile` creates one for tests; the app's `todos.db` is resolved
+against the directory you run it from.
 
 **`no such table: todos`**: `init` was not called before the query. Every test
 calls `test_pool()` first; the server will call `init` at startup.

@@ -3,7 +3,7 @@ title: A server that answers
 description: Add axum, a health route, and a test that drives the router without a socket.
 ---
 
-The store works, but nothing can talk to it yet. A web server listens for
+If HTTP, requests, or status codes are new, read [the web primer](/learn-rust-web/start/web-primer/) first. The store works, but nothing can talk to it yet. A web server listens for
 requests, reads them, and writes responses. In Rust, axum gives us a router and
 a small vocabulary for those two sides.
 
@@ -16,12 +16,29 @@ The test for it does not open a port. It sends a request straight into the
 router. That keeps the test fast and removes a whole class of failures: busy
 ports, firewalls, and machines where `127.0.0.1` means something unusual.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| HTTP | the request/response protocol a browser uses |
+| request | a method, path, headers, and optional body |
+| response | a status, headers, and body |
+| method | what a request wants, such as `GET` or `POST` |
+| status code | a three-digit result such as `200` or `404` |
+| header | named metadata on a request or response |
+| router | the map from path and method to handler |
+| handler | an async function that answers a request |
+| state | data shared by handlers |
+| extractor | a handler argument built from the request |
+| socket | an operating-system endpoint for network traffic |
+
 ## Add the dependencies
 
 ```console
 $ cargo add axum
 $ cargo add tower-http --features trace
 $ cargo add tracing tracing-subscriber
+$ cargo add thiserror
 $ cargo add --dev tower --features util
 $ cargo add --dev http-body-util
 ```

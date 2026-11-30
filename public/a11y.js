@@ -24,6 +24,23 @@
 		if (dialog && !dialog.hasAttribute('aria-label')) {
 			dialog.setAttribute('aria-label', 'Search');
 		}
+
+		const input = document.querySelector('.pagefind-ui__search-input');
+		if (input && !input.hasAttribute('aria-label')) {
+			input.setAttribute('aria-label', 'Search');
+		}
+
+		const clear = document.querySelector('.pagefind-ui__search-clear');
+		if (clear) {
+			clear.setAttribute('tabindex', '-1');
+			clear.setAttribute('aria-hidden', 'true');
+		}
+
+		const message = document.querySelector('.pagefind-ui__message');
+		if (message && !message.hasAttribute('role')) {
+			message.setAttribute('role', 'status');
+			message.setAttribute('aria-live', 'polite');
+		}
 	};
 
 	const setupTabs = () => {
@@ -72,8 +89,27 @@
 		});
 	};
 
+	const setupSidebar = () => {
+		const sidebar = document.querySelector('#starlight__sidebar');
+		if (!sidebar) return;
+		const current = sidebar.querySelector('a[aria-current="page"]');
+		if (!current) return;
+		if (sidebar.dataset.currentReady === 'true') return;
+		sidebar.dataset.currentReady = 'true';
+
+		const active = current.closest('details');
+		sidebar.querySelectorAll('details').forEach((group) => {
+			if (group !== active) group.open = false;
+		});
+		if (active) {
+			active.open = true;
+			active.scrollIntoView({ block: 'center' });
+		}
+	};
+
 	const setup = () => {
 		setupMenu();
+		setupSidebar();
 		labelSearchDialog();
 		setupTabs();
 		labelCode();

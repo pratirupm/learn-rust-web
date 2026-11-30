@@ -23,6 +23,13 @@ query, not a check someone might forget.
 | hash | a one-way fingerprint of data |
 | authorization | deciding what a signed-in user may touch |
 
+:::note
+The test excerpts in Part 6 are abbreviated to the assertion under discussion.
+The full harness lives in `reference/todo-web-auth/tests/auth.rs`: `spawn_app`,
+`Browser::signup`, `Browser::login`, `Browser::add_todo`, and `RecordingMailer`.
+When a snippet calls a helper directly, treat it as shorthand for that harness.
+:::
+
 ## The behavior
 
 A signup form creates a user with a normalized email and a hashed password. A
@@ -50,6 +57,28 @@ async fn signup_creates_a_user_with_a_hashed_password() {
 
 The `$argon2` prefix is the PHC string format: it records the algorithm and its
 parameters next to the hash. The plain password is never stored.
+
+## Add the auth dependencies
+
+```console
+$ cargo add argon2 getrandom sha2 base64 subtle
+```
+
+`argon2` hashes passwords, `getrandom` provides salts and tokens, `sha2` hashes
+tokens at rest, `base64` encodes tokens for URLs and cookies, and `subtle`
+compares CSRF values in constant time.
+
+## Start a fresh database
+
+The auth app has a different schema from the single-user app. Use a separate
+file:
+
+```console
+$ DATABASE_PATH=todos-auth.db BASE_URL=http://127.0.0.1:3000 cargo run
+```
+
+`BASE_URL` is used to build reset links. `SECURE_COOKIES=true` is for an HTTPS
+deployment; leave it off on local HTTP.
 
 ## The schema
 
@@ -87,12 +116,13 @@ version. A production migration would assign old rows to an account; the
 Email addresses are case-insensitive in practice. Store lowercase and trimmed:
 
 ```rust
-pub fn normalize_email(raw: &str) -> Result<String, String> {
+pub fn normalize_email(raw: &str) -> Option<String> {
     let email = raw.trim().to_lowercase();
-    if !email.contains('@') {
-        return Err("Enter a valid email address.".to_string());
+    let (local, domain) = email.split_once('@')?;
+    if local.is_empty() || domain.is_empty() || domain.contains('@') {
+        return None;
     }
-    Ok(email)
+    Some(email)
 }
 ```
 
@@ -144,12 +174,14 @@ The form has three fields: email, password, and a CSRF token. The handler:
 5. inserts the user,
 6. creates a session and redirects to `/`.
 
-Steps 5 and 6 arrive properly in the next chapters. For this step, the test can
+Creating the session and redirecting arrive in the next chapters. For this step, the test can
 assert the user row and the redirect. The session is the next behavior.
 
 If the insert fails because the email exists, render the form again with the
-same generic message. Do not say “that email is registered”; that turns the
-signup page into a membership oracle.
+same generic message. Do not say “that email is registered.” The message is
+generic, but a new email gets a `303` and a duplicate gets a `422`; a determined
+attacker can still probe. Without email verification, treat that as residual
+risk and rate limit signup.
 
 ## If something went wrong
 
@@ -159,7 +191,7 @@ the `user_id` points at a user that was not inserted yet.
 **`UNIQUE constraint failed: users.email`**: the email exists. Return the
 generic message; do not leak which field failed.
 
-**`no such table: users`**: the database came from the first half of the book.
+**`no such table: users`**: the database came from the single-user app in Parts 2–5.
 Use a fresh `todos-auth.db` for this part.
 
 **`the trait bound 'User: FromRow' is not satisfied`**: derive `sqlx::FromRow`
@@ -168,7 +200,7 @@ and make the column names match the struct fields.
 ## Save this step
 
 ```console
-$ git add src/users.rs src/web.rs templates/signup.html migrations/
+$ git add src/db.rs src/web.rs templates/signup.html
 $ git commit -m "Add users and signup"
 ```
 

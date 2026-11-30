@@ -1,0 +1,13 @@
+fn task(title: &str, done: bool) -> __CRATE__::Task {
+    __CRATE__::Task {
+        title: title.to_string(),
+        done,
+    }
+}
+
+#[test]
+fn filter_matches_open_and_done() {
+    assert!(__CRATE__::Filter::Active.matches(&task("milk", false)));
+    assert!(!__CRATE__::Filter::Active.matches(&task("milk", true)));
+    assert!(__CRATE__::Filter::Done.matches(&task("milk", true)));
+}

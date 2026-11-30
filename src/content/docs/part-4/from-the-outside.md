@@ -11,6 +11,19 @@ The end-to-end tests start the app the same way `main` does, on a free port, and
 talk to it with an HTTP client. Each test gets its own temporary database. The
 tests can run in parallel because no two share a file or a port.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| end-to-end test | a test that drives the real server over a socket |
+| ephemeral port | a free port chosen by the operating system |
+| client | the code that sends an HTTP request |
+| cookie jar | a client-side store that keeps cookies between requests |
+| concurrency | more than one task making progress in the same period |
+| `spawn` | start a task on the runtime |
+| `Send` | safe to move between threads |
+| `'static` | does not borrow from a shorter-lived scope |
+
 ## Add the test dependencies
 
 ```console
@@ -118,8 +131,9 @@ impl Drop for TestApp {
 }
 ```
 
-`abort` is synchronous and safe here. It stops the task; the pool is dropped
-with the future, and the temporary directory is cleaned by its own `Drop`.
+`abort` schedules cancellation. The task stops at its next await point, and the
+pool is dropped when the task actually ends. The test keeps its short sleep for
+that reason.
 
 The spawn helper:
 
@@ -331,7 +345,8 @@ across an `.await`. In the harness, everything moved into the task is owned:
 the listener, the pool, and the client.
 
 **The restart test is flaky**: the first server was not given a moment to release
-the file. Keep the small sleep, or use a separate file for the second server.
+the file. Keep the small sleep and reopen the *same* path; a separate file would
+be empty and defeat the test.
 
 ## Save this step
 

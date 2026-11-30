@@ -61,16 +61,29 @@ field:
 The browser sends both on POST. The server compares the form value with the
 cookie using a constant-time check:
 
+<!-- verify: auth:src/auth.rs -->
 ```rust
 pub fn check_csrf(headers: &HeaderMap, submitted: &str) -> Result<(), AppError> {
     let cookie = cookie_value(headers, CSRF_COOKIE).ok_or(AppError::Csrf)?;
-    if cookie.as_bytes().ct_eq(submitted.as_bytes()).into() {
+
+    if !is_token(&cookie) || !is_token(submitted) {
+        return Err(AppError::Csrf);
+    }
+
+    if constant_time_eq(&cookie, submitted) {
         Ok(())
     } else {
         Err(AppError::Csrf)
     }
 }
 ```
+
+:::caution
+Double-submit is a baseline, not a complete defense. The token is not tied to
+the session, and a sibling subdomain can set a matching cookie. If subdomains
+are not trusted, use a session-bound synchronizer token and `__Host-` cookie
+names in production.
+:::
 
 `ct_eq` comes from the `subtle` crate. A normal `==` returns early on the first
 different byte and can leak information through timing. For a short random
@@ -84,13 +97,19 @@ bug.
 
 The request struct carries it:
 
+<!-- verify: auth:src/web.rs -->
 ```rust
-#[derive(Deserialize)]
-pub struct TodoForm {
-    pub title: String,
-    pub csrf: String,
+#[derive(Debug, Deserialize)]
+struct TodoForm {
+    #[serde(default)]
+    csrf: String,
+    title: String,
 }
 ```
+
+The `#[serde(default)]` matters: without it, a missing token is rejected by
+the `Form` extractor as `422` before the handler can return `403`. With the
+default, the empty string reaches `check_csrf` and the handler decides.
 
 Validate the token before validation, rate limits, or database work. A forged
 request should not reach any of those.
@@ -124,7 +143,7 @@ check before the handler body.
 ## Save this step
 
 ```console
-$ git add src/security.rs src/web.rs templates/ tests/auth.rs
+$ git add src/auth.rs src/web.rs templates/ tests/auth.rs
 $ git commit -m "Require CSRF tokens on every form"
 ```
 

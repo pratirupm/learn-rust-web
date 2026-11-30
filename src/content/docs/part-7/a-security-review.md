@@ -33,20 +33,17 @@ It does not make the app audited. It makes the assumptions visible.
 | Browser | XSS/clickjacking | escaping, CSP, `frame-ancestors` | escaped-title/header test |
 | Database | SQL injection | bound values only | quote-in-title test |
 | Logs | secret leakage | no passwords/tokens in fields | review |
-| Redirects | open redirect | local-path whitelist | `//evil` test |
 
 ## The test matrix
 
-Run the whole suite, then read the names. Every row above should have at least
-one test whose failure would be obvious:
+Run the whole suite, then read the names. Every row should have a test or a named
+manual review whose failure would be obvious:
 
 ```console
 $ cargo test
-running 9 tests
-...
 running 12 tests
 ...
-running 18 tests
+running 25 tests
 ...
 ```
 
@@ -71,8 +68,7 @@ a major upgrade. A dependency is code you ship.
 ## Secrets and logs
 
 - Read secrets from the environment, never from a committed file.
-- `APP_ENV`, `PUBLIC_BASE_URL`, and `COOKIE_SECURE` are configuration, not
-  secrets.
+- `BASE_URL` and `SECURE_COOKIES` are configuration, not secrets.
 - If you add a signing key later, keep it out of Git and rotate it.
 - Never log passwords, session tokens, reset tokens, or full request bodies.
 - Log user ids, route names, status codes, and request ids.
@@ -99,12 +95,13 @@ Write these down. “Out of scope” is a security decision, not an omission.
 - [ ] Session and reset tokens are random and stored hashed.
 - [ ] Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - [ ] Login rotates the session; logout and reset delete sessions.
-- [ ] Login and reset responses do not reveal whether an email exists.
+- [ ] Login and reset bodies are generic; login uses a dummy hash on unknown
+      emails. Signup status can still reveal an existing email without
+      verification; treat that as residual risk.
 - [ ] Login and reset are rate limited.
 - [ ] All SQL values are bound.
 - [ ] Templates escape user text.
 - [ ] CSP, `nosniff`, `frame-ancestors`, and `Referrer-Policy` are present.
-- [ ] `next` redirects accept only local paths.
 - [ ] Reset links expire, are single-use, and are never logged in production.
 - [ ] `cargo audit` is clean or the remaining advisory is understood.
 

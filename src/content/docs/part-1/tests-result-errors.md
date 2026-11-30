@@ -50,7 +50,7 @@ Before the check existed, the test failed like this:
 
 ```console
 $ cargo test
-running 5 tests
+running 1 test
 test tests::empty_title_is_rejected ... FAILED
 
 assertion `left == right` failed
@@ -151,6 +151,11 @@ A panic stops the thread and prints a message; it is not a value the caller can 
 
 ```rust title="src/main.rs"
     #[test]
+    fn title_is_trimmed() {
+        assert_eq!(validate_title("  milk  ").unwrap(), "milk");
+    }
+
+    #[test]
     fn too_long_title_reports_the_limit() {
         let long = "x".repeat(MAX_TITLE_LEN + 1);
         assert_eq!(
@@ -214,3 +219,5 @@ All five behaviors pass, including the trim check from the start.
 </details>
 
 Tests and `Result` make failure part of the design. Next, collections and iterators put many values to work.
+
+Next: [collections iterators closures](/learn-rust-web/part-1/collections-iterators-closures/).

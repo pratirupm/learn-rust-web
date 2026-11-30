@@ -3,7 +3,7 @@ title: HTML from Rust
 description: Render the empty todo page with an Askama template and test the response.
 ---
 
-The server can say `ok`. A person needs a page. We could build HTML by joining
+If HTML tags or attributes are new, the [web primer](/learn-rust-web/start/web-primer/) covers them. The server can say `ok`. A person needs a page. We could build HTML by joining
 strings in Rust, but every title would need escaping by hand and every typo
 would wait until runtime. A template engine keeps the HTML in a file and checks
 the fields at compile time.
@@ -12,6 +12,17 @@ Askama compiles templates into Rust code. If a template asks for a field the
 struct does not have, the build fails. If a title contains `<script>`, the
 rendered page escapes it. That is the behavior we want before user text enters
 the page.
+
+## New words
+
+| Word | Meaning |
+|---|---|
+| HTML | the language that describes a page |
+| tag | the `<name>` marker around an element |
+| element | a tag, its attributes, and its content |
+| attribute | a named setting on a tag, such as `method` |
+| template | a file with placeholders and tags |
+| escaping | turning `<` into text so it cannot become a tag |
 
 ## Add the dependency
 
@@ -78,8 +89,9 @@ Create `templates/base.html`:
 ```
 
 `{% block title %}` and `{% block content %}` are extension points. A page
-overrides them. The stylesheet is Pico, loaded from a CDN; the app ships no CSS
-of its own. `container` centers the content and adds a readable measure.
+overrides them. The stylesheet is Pico. For now it loads from a CDN; the security part moves
+it under `/static` so the CSP can forbid third-party assets. The app ships no
+CSS of its own. `container` centers the content and adds a readable measure.
 
 Now the page itself, `templates/index.html`:
 

@@ -12,6 +12,35 @@ groups named fields, and an `enum` names the few states a value can be in. The
 tests in this step check the rules that do not need a server: which tasks a
 filter keeps, and how many are active or done.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| `struct` | a named group of fields |
+| field | one named value in a struct |
+| method | a function that takes `self` |
+| `enum` | a type with a fixed set of variants |
+| variant | one possible shape of an enum |
+| `derive` | a macro that writes a trait implementation |
+| iterator | a lazy sequence of values |
+| closure | an inline function such as `|task| task.done` |
+
+## Add the dependencies
+
+The model uses serde for the query string and SQLx for the database row. Add
+them now, before the derives appear:
+
+```console
+$ cargo add serde --features derive
+$ cargo add sqlx --features runtime-tokio,sqlite,macros
+$ cargo add tokio --features full
+$ cargo add anyhow
+$ cargo add --dev tempfile
+```
+
+These are the same crates the store chapter uses. Adding them here keeps every
+code block in this step compilable.
+
 ## The behavior
 
 A filter keeps the right tasks, and the counts agree with the filtered list.

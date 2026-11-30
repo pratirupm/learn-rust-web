@@ -11,6 +11,16 @@ The filter arrives in the query string, after the `?`. The edit form arrives at
 its own URL and posts back to the task's URL. In both cases the handler validates
 input and either redirects or re-renders with a message.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| query string | the part of a URL after `?` |
+| `serde` | the library that turns text into structs |
+| `Option<T>` | `Some(value)` or `None` |
+| validation | checking a value against a rule |
+| edit form | a form prefilled with the current value |
+
 ## The behavior
 
 `?filter=active` shows only open tasks, `?filter=done` shows only completed
@@ -204,13 +214,13 @@ pub fn router(pool: SqlitePool) -> Router {
 }
 ```
 
-The two routes at `/todos/{id}` do different things because their methods
-differ: GET shows the form, POST saves it.
+The edit form and the update route use different methods: GET
+`/todos/{id}/edit` shows the form; POST `/todos/{id}` saves it.
 
 ## The filter links
 
-The template shows the three filters and keeps the current list after a toggle
-or delete by using plain links:
+The template shows the three filters as plain links. They put the filter in the
+URL; the toggle and delete forms still return to `/`.
 
 ```html
   <ul>
@@ -253,8 +263,8 @@ router. The server renders each view.
 **`400 Bad Request` on `?filter=lol`**: that is the expected behavior. The
 `Filter` enum only accepts `all`, `active`, and `done`.
 
-**`404` on the edit page**: the row is missing or the id in the URL is not an
-integer. Check the list link.
+**`404` on the edit page**: the row is missing. A non-integer id in the URL is
+a `400` from the `Path<i64>` extractor.
 
 **The edit form is empty**: the `draft` field is not passed, or the template uses
 `todo.title` instead. Use `draft` so a failed save keeps the typed text.

@@ -1,0 +1,9 @@
+#[test]
+fn ownership_moves_and_borrows() {
+    let text = String::from("Ada");
+    assert_eq!(__CRATE__::take(text), 3);
+
+    let text = String::from("Ada");
+    assert_eq!(__CRATE__::borrow_len(&text), 3);
+    assert_eq!(text, "Ada");
+}

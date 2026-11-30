@@ -125,4 +125,4 @@ not required for the next step.
 Read them if you are curious. Skip them if you want to keep building. The app
 works either way.
 
-Next: [set up your workbench](/learn-rust-web/start/setup/).
+Next: [Rust for programmers](/learn-rust-web/start/rust-for-programmers/).

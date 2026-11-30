@@ -14,6 +14,16 @@ code that makes it pass. That loop is the engine of every step that follows.
 Rust can feel strict at first. Tests and compiler messages turn that strictness
 into directions: something is wrong, here is where, here is what to change.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| test | a function that states a fact and fails when it is false |
+| package | a Cargo project described by `Cargo.toml` |
+| compiler error | a message that stops the build before tests run |
+| `Result` | `Ok(value)` or `Err(error)` |
+| `trim` | remove whitespace from both ends of text |
+
 ## Make a home for the app
 
 Move to the folder you made in the setup page. Create a Cargo project named
@@ -292,7 +302,7 @@ $ git init
 Initialized empty Git repository in .../todo-web/.git/
 $ git add Cargo.toml Cargo.lock src/lib.rs src/domain.rs
 $ git commit -m "Validate todo titles"
-[main (root-commit) 1a2b3c4] Validate todo titles
+[main (root-commit) ...] Validate todo titles
  4 files changed, ...
 ```
 

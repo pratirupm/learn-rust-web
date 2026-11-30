@@ -264,3 +264,5 @@ A lifetime parameter names a region during which a reference is valid. `fn pick<
 </details>
 
 References let functions read and change without taking ownership. Next, structs and enums give those values a shape.
+
+Next: [structs enums and match](/learn-rust-web/part-1/structs-enums-and-match/).

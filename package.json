@@ -17,7 +17,7 @@
     "app:check": "cd reference/todo-web && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "app:auth-check": "cd reference/todo-web-auth && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "concepts": "bun scripts/concepts.ts",
-    "check": "astro check && bun run lint && bun run verify && bun run concepts"
+    "check": "astro check && bun run lint && bun run verify && bun run concepts && bun run stats --strict"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",

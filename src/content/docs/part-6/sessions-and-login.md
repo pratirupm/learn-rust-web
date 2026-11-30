@@ -66,39 +66,39 @@ simple and portable.
 
 ## Create a session
 
+<!-- verify: auth:src/db.rs -->
 ```rust
-pub async fn create(pool: &SqlitePool, user_id: i64) -> Result<String, AppError> {
-    let token = random_token(32);
-    let hash = hash_token(&token);
-    let expires_at = now() + 7 * 24 * 60 * 60;
-
+pub async fn create_session(
+    pool: &SqlitePool,
+    token_hash: &str,
+    user_id: i64,
+    expires_at: i64,
+    created_at: i64,
+) -> sqlx::Result<()> {
     sqlx::query(
-        "INSERT INTO sessions (token_hash, user_id, expires_at, created_at)
-         VALUES (?, ?, ?, ?)",
+        "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
     )
-    .bind(hash)
+    .bind(token_hash)
     .bind(user_id)
     .bind(expires_at)
-    .bind(now())
+    .bind(created_at)
     .execute(pool)
     .await?;
 
-    Ok(token)
+    Ok(())
 }
 ```
 
-`random_token(32)` asks the operating system for 32 bytes and encodes them
+`auth::random_token()` asks the operating system for 32 bytes and encodes them
 URL-safe. `hash_token` is SHA-256 in hex. The raw token exists only in the
 response cookie and the browser.
 
 ## The cookie
 
+<!-- verify: auth:src/auth.rs -->
 ```rust
 pub fn session_cookie(token: &str, secure: bool) -> String {
-    format!(
-        "session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800{}",
-        if secure { "; Secure" } else { "" }
-    )
+    cookie(SESSION_COOKIE, token, SESSION_TTL_SECONDS, secure)
 }
 ```
 
@@ -108,55 +108,58 @@ The production flag is configuration, not a code change.
 
 ## Login
 
+<!-- verify: auth:src/web.rs -->
 ```rust
-async fn login(
-    State(state): State<AppState>,
-    jar: CookieJar,
-    Form(form): Form<LoginForm>,
-) -> Result<Response, AppError> {
-    check_csrf(&headers, &form.csrf)?;
-    let email = form.email.trim().to_lowercase();
-
-    if !state.limiter.allow(&email) {
-        return Err(AppError::RateLimited);
-    }
-
-    let user = db::user_by_email(&state.pool, &email).await?;
-    let ok = match &user {
-        Some(user) => {
-            verify_password(form.password.clone(), user.password_hash.clone()).await
-        }
-        None => false,
-    };
-
-    let Some(user) = user.filter(|_| ok) else {
-        state.limiter.record_failure(&email);
-        return render_login(&state, &jar, "Email or password is incorrect.", 422).await;
-    };
-
-    if let Some(old) = jar.get(SESSION_COOKIE) {
-        db::delete_session(&state.pool, old.value()).await?;
-    }
-
+async fn start_session(state: &AppState, user_id: i64) -> Result<Response, AppError> {
     let token = auth::random_token();
-    let expires_at = auth::now_unix() + auth::SESSION_TTL_SECONDS;
+    let now = auth::now_unix();
     db::create_session(
         &state.pool,
         &auth::hash_token(&token),
-        user.id,
-        expires_at,
-        auth::now_unix(),
+        user_id,
+        now + auth::SESSION_TTL_SECONDS,
+        now,
     )
     .await?;
 
-    let cookie = auth::session_cookie(&token, state.config.secure_cookies);
-    Ok(([(header::SET_COOKIE, cookie)], Redirect::to("/")).into_response())
+    Ok(redirect_with_cookie(
+        "/",
+        auth::session_cookie(&token, state.config.secure_cookies),
+    ))
 }
 ```
 
-The message is identical for an unknown email and a wrong password. The old
+The message is identical for an unknown email and a wrong password. The
+reference login also runs Argon2 against a fixed dummy hash when the email is
+missing, so the two paths do similar work; timing is not perfectly equal, but
+the obvious gap is closed. The old
 session is deleted before the new one is created, so a pre-login session cannot
 survive the privilege change.
+
+The login handler ends by calling one helper that creates the session and sets the cookie:
+
+<!-- verify: auth:src/web.rs -->
+```rust title="src/web.rs"
+async fn start_session(state: &AppState, user_id: i64) -> Result<Response, AppError> {
+    let token = auth::random_token();
+    let now = auth::now_unix();
+    db::create_session(
+        &state.pool,
+        &auth::hash_token(&token),
+        user_id,
+        now + auth::SESSION_TTL_SECONDS,
+        now,
+    )
+    .await?;
+
+    Ok(redirect_with_cookie(
+        "/",
+        auth::session_cookie(&token, state.config.secure_cookies),
+    ))
+}
+
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+```
 
 ## Logout
 
@@ -178,7 +181,7 @@ which redirects to `/login`.
 the handler.
 
 **The cookie is not sent over HTTP**: `Secure` is on while running locally. Turn
-it on only through `APP_ENV=production` or an explicit config flag.
+it on only through `SECURE_COOKIES=true` or an explicit config flag.
 
 **`no such table: sessions`**: the auth database is fresh; run the schema
 initialization before the server starts.
@@ -189,7 +192,7 @@ not delete the row. Do both.
 ## Save this step
 
 ```console
-$ git add src/sessions.rs src/auth.rs src/web.rs templates/login.html tests/auth.rs
+$ git add src/auth.rs src/db.rs src/web.rs templates/login.html tests/auth.rs
 $ git commit -m "Add sessions and login"
 ```
 

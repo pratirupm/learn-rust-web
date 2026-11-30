@@ -140,14 +140,9 @@ async fn blocking_pause(ms: u64) {
 }
 ```
 
-Run it and the two waits stack up.
-
-```console
-$ cargo run --bin blocking
-finished after 200.209678ms
-```
-
-Both futures ran on one task, so the first blocking call finished before the second could start. Use `tokio::time::sleep` for waiting. For unavoidable blocking work, use `tokio::task::spawn_blocking` so it runs on a separate thread.
+If both joined futures call that function, the two waits stack up: the first
+sleep blocks the thread, so the second cannot start. Use `tokio::time::sleep`
+for waiting. For unavoidable blocking work, use `tokio::task::spawn_blocking` so it runs on a separate thread.
 
 ## Spawn and join
 
@@ -188,12 +183,11 @@ The test runner gives each test a runtime.
 
 ```console
 $ cargo test
-running 3 tests
+running 2 tests
 test tests::a_future_does_nothing_until_awaited ... ok
-test tests::a_spawned_task_returns_a_value ... ok
 test tests::both_pauses_return_their_labels ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 ```
 
 The tests use short sleeps so they finish quickly. The lazy-future test needs no runtime at all.
@@ -225,3 +219,5 @@ Dropping a future stops it at its next suspension point. `tokio::select!` uses t
 </details>
 
 Futures wait without blocking, and the runtime decides when to resume them. That is enough async to build the server later.
+
+Next: [the first app test](/learn-rust-web/part-2/the-first-app-test/).

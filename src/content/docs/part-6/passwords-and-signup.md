@@ -57,14 +57,23 @@ Length is the rule that matters most. A long passphrase has more entropy than a
 short string with a symbol and a digit. We ask for at least 12 characters and
 cap at 128 so a huge body cannot make hashing expensive on purpose.
 
+<!-- verify: auth:src/auth.rs -->
 ```rust
 pub fn validate_password(password: &str) -> Result<(), String> {
-    if password.chars().count() < 12 {
-        return Err("Use at least 12 characters.".to_string());
+    let length = password.chars().count();
+
+    if length < MIN_PASSWORD_LEN {
+        return Err(format!(
+            "Password must be at least {MIN_PASSWORD_LEN} characters."
+        ));
     }
-    if password.chars().count() > 128 {
-        return Err("Use at most 128 characters.".to_string());
+
+    if length > MAX_PASSWORD_LEN {
+        return Err(format!(
+            "Password must be at most {MAX_PASSWORD_LEN} characters."
+        ));
     }
+
     Ok(())
 }
 ```
@@ -74,13 +83,15 @@ toward predictable patterns. Length plus a rate limit is a better trade.
 
 ## Hash and verify
 
+<!-- verify: auth:src/auth.rs -->
 ```rust
-use argon2::Argon2;
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng};
-
 pub async fn hash_password(password: String) -> anyhow::Result<String> {
     tokio::task::spawn_blocking(move || {
-        let salt = SaltString::generate(&mut OsRng);
+        let mut salt_bytes = [0u8; 16];
+        getrandom::fill(&mut salt_bytes).expect("the operating system supplies randomness");
+        let salt = SaltString::encode_b64(&salt_bytes)
+            .map_err(|error| anyhow::anyhow!("failed to encode password salt: {error}"))?;
+
         Argon2::default()
             .hash_password(password.as_bytes(), &salt)
             .map(|hash| hash.to_string())
@@ -89,9 +100,9 @@ pub async fn hash_password(password: String) -> anyhow::Result<String> {
     .await?
 }
 
-pub async fn verify_password(password: String, stored: String) -> bool {
+pub async fn verify_password(password: String, password_hash: String) -> bool {
     tokio::task::spawn_blocking(move || {
-        let Ok(parsed) = PasswordHash::new(&stored) else {
+        let Ok(parsed) = PasswordHash::new(&password_hash) else {
             return false;
         };
         Argon2::default()
@@ -103,8 +114,9 @@ pub async fn verify_password(password: String, stored: String) -> bool {
 }
 ```
 
-`SaltString::generate` uses the operating system's random source. The PHC string
-contains the salt and parameters, so there is no separate salt column. Argon2id
+`getrandom::fill` supplies the salt bytes, and `SaltString::encode_b64` turns
+them into the PHC salt. The PHC string contains the salt and parameters, so
+there is no separate salt column. Argon2id
 is the default in the crate, and its cost parameters are stored with the hash so
 future upgrades can rehash on login.
 
@@ -118,31 +130,39 @@ every account.
 
 ## The signup handler
 
+<!-- verify: auth:src/web.rs -->
 ```rust
 async fn signup(
     State(state): State<AppState>,
-    jar: CookieJar,
+    headers: HeaderMap,
     Form(form): Form<SignupForm>,
 ) -> Result<Response, AppError> {
-    check_csrf(&headers, &form.csrf)?;
-    let Some(email) = normalize_email(&form.email) else {
-        return signup_error(&state, &form.email, &form.csrf, INVALID_EMAIL_MESSAGE).await;
+    auth::check_csrf(&headers, &form.csrf)?;
+    let SignupForm {
+        csrf,
+        email: input_email,
+        password,
+    } = form;
+
+    let Some(email) = auth::normalize_email(&input_email) else {
+        return signup_error(&state, &input_email, &csrf, INVALID_EMAIL_MESSAGE);
     };
-    if let Err(message) = validate_password(&form.password) {
-        return signup_error(&state, &form.email, &form.csrf, &message).await;
+
+    if let Err(message) = auth::validate_password(&password) {
+        return signup_error(&state, &input_email, &csrf, &message);
     }
 
-    let hash = hash_password(form.password).await?;
-    let user_id = match db::create_user(&state.pool, &email, &hash, now_unix()).await {
-        Ok(id) => id,
-        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            return render_signup(&state, &jar, "Could not create that account.", 422).await;
+    let password_hash = auth::hash_password(password).await?;
+    let now = auth::now_unix();
+    let user_id = match db::create_user(&state.pool, &email, &password_hash, now).await {
+        Ok(user_id) => user_id,
+        Err(error) if is_unique_violation(&error) => {
+            return signup_error(&state, &input_email, &csrf, GENERIC_SIGNUP_ERROR);
         }
         Err(error) => return Err(error.into()),
     };
 
-    let token = db::create_session(&state.pool, user_id).await?;
-    Ok((jar.add(session_cookie(&state.config, token)), Redirect::to("/")).into_response())
+    start_session(&state, user_id).await
 }
 ```
 
@@ -162,8 +182,8 @@ stolen log should not become a stolen account.
 `argon2::password_hash::PasswordHasher`; traits must be in scope for their
 methods.
 
-**`SaltString::generate` needs an RNG**: enable the `rand_core` feature on
-`password-hash`, or pass bytes from `getrandom` to `SaltString::encode_b64`.
+**`SaltString::encode_b64` rejects the salt bytes**: pass a 16-byte array; the
+reference uses `getrandom::fill` to create it.
 
 **`error: expected String, found &str`**: `hash_password` takes `&str` and
 returns `String`. Bind the owned value, or borrow it.

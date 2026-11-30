@@ -33,6 +33,8 @@ The binary lands in `target/debug/todo-web` or `target/release/todo-web`. The
 |---|---|---|
 | `PORT` | `3000` | Port the server binds on `127.0.0.1` |
 | `DATABASE_PATH` | `todos.db` | SQLite file path |
+| `BASE_URL` | `http://127.0.0.1:3000` | Base URL for password-reset links |
+| `SECURE_COOKIES` | `false` | Add `Secure` to session and CSRF cookies |
 | `RUST_LOG` | unset | The book uses `tracing_subscriber`'s default filter |
 
 Example:
@@ -41,7 +43,7 @@ Example:
 $ PORT=4000 DATABASE_PATH=/tmp/todos.db cargo run
 ```
 
-Both variables are optional; the app has defaults for local work.
+These variables are optional; the app has defaults for local work.
 
 ## SQLx
 
@@ -55,7 +57,7 @@ The book uses the runtime query functions, not the compile-time macros.
 | `.bind(value)` | Send a value separately from the SQL |
 | `result.rows_affected()` | Number of rows changed |
 
-The two query shapes in the app:
+The two query shapes in the single-user app (Parts 2–5):
 
 <!-- verify: src/db.rs -->
 ```rust title="src/db.rs"

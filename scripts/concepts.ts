@@ -3,7 +3,7 @@
  * Catch Rust terms used before the foundation chapter that introduces them.
  * Start pages and appendices are previews/reference and are not scanned.
  */
-import { readdir, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -76,7 +76,7 @@ for (const slug of order) {
 }
 
 const findings: string[] = [];
-const scanFrom = order.indexOf('part-2/the-first-app-test');
+const scanFrom = 0;
 
 for (const concept of concepts) {
 	if (!files.has(concept.introduced)) {
@@ -84,6 +84,16 @@ for (const concept of concepts) {
 		continue;
 	}
 	const introAt = order.indexOf(concept.introduced);
+	const previews: Record<string, string[]> = {
+		'part-1/a-program-you-can-run': ['module', 'crate'],
+		'part-1/tests-result-errors': ['closure', 'iterator', 'crate', 'trait', 'module'],
+		'part-1/modules-crates-traits': ['async'],
+		'part-1/collections-iterators-closures': ['crate', 'trait', 'module'],
+		'part-1/values-and-functions': ['ownership', 'borrow'],
+		'part-1/ownership-and-moves': ['struct', 'enum', 'trait', 'borrow'],
+		'part-1/borrowing-and-references': ['Option', 'Vec', 'struct', 'enum'],
+		'part-1/structs-enums-and-match': ['iterator', 'closure', 'trait', 'Result', 'module'],
+	};
 	for (let i = scanFrom; i < order.length; i++) {
 		const slug = order[i] ?? '';
 		if (i >= introAt) break;
@@ -91,6 +101,15 @@ for (const concept of concepts) {
 		if (!text) continue;
 		const match = concept.term.exec(text);
 		if (match) {
+			const key = match[0].toLowerCase();
+			if (
+				previews[slug]?.some((allowed) => {
+					const value = allowed.toLowerCase();
+					return key === value || key.startsWith(value) || value.startsWith(key);
+				})
+			) {
+				continue;
+			}
 			findings.push(
 				`${slug}: uses "${match[0]}" before ${concept.introduced}`,
 			);

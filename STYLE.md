@@ -53,7 +53,7 @@ Every teaching step follows the same shape:
    `<details>…</details>`. Skippable without missing the build.
 10. **A one-line closing** that points at what's next — never "step 4".
 
-Target length: **700–1,400 words** for a First Rust step, **700–2,000 words**
+Target length: **500–1,400 words** for a First Rust step, **500–2,000 words**
 for an app or security step. Code blocks and terminal
 transcripts are not prose; a code-heavy step can run longer without exceeding
 the reader-facing target. Start pages and appendices are shorter.
@@ -144,7 +144,7 @@ Use at most a handful per step. If everything is highlighted, nothing is.
 - [ ] No banned vocabulary (`bun run lint` is clean)
 - [ ] No chapter numbers, no CI talk, no time estimates
 - [ ] "Going deeper" is genuinely skippable
-- [ ] Length within 700–1,400 (First Rust) or 700–2,000 (app/security)
+- [ ] Length within 500–1,400 (First Rust) or 500–2,000 (app/security)
 - [ ] Code still matches the reference app (`bun run verify` is clean)
 
 ## Tooling

@@ -1,0 +1,9 @@
+#[test]
+fn titles_are_validated() {
+    assert_eq!(__CRATE__::validate_title("  milk  ").unwrap(), "milk");
+    assert_eq!(
+        __CRATE__::validate_title("   ").unwrap_err(),
+        "Task cannot be empty."
+    );
+    assert!(__CRATE__::validate_title(&"x".repeat(201)).is_err());
+}

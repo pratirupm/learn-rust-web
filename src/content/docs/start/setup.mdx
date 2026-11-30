@@ -23,9 +23,8 @@ $ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 On Windows, download and run `rustup-init.exe` from the same page, then open a
 new terminal.
 
-The book is checked with Rust 1.99.1. The project will contain a
-`rust-toolchain.toml` that asks rustup for that version, so you do not have to
-match it by hand.
+The book is checked with Rust 1.99.1. Use that version if you want to match the
+printed output exactly; newer patch releases usually work.
 
 ## Check the tools
 
@@ -33,7 +32,7 @@ Open a new terminal and ask each tool for its version:
 
 ```console
 $ rustc --version
-rustc 1.99.1 (58cf8f9c2 2026-10-13)
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
 $ cargo --version
 cargo 1.99.1 (5f94df478 2026-08-27)
 $ git --version

@@ -30,7 +30,8 @@ todo-web-auth/
 │   ├── signup.html
 │   ├── login.html
 │   ├── forgot.html
-│   └── reset.html
+│   ├── reset.html
+│   └── message.html
 ├── static/
 │   └── pico.min.css   self-hosted for the CSP
 └── tests/
@@ -46,8 +47,10 @@ todo-web-auth/
 | GET | `/login` | public |
 | POST | `/login` | public, CSRF, rate limited |
 | POST | `/logout` | signed in, CSRF |
-| GET/POST | `/forgot-password` | public, CSRF, rate limited |
-| GET/POST | `/reset-password/{token}` | public, single-use token, CSRF |
+| GET | `/forgot-password` | public |
+| POST | `/forgot-password` | public, CSRF, rate limited |
+| GET | `/reset-password/{token}` | public, single-use token |
+| POST | `/reset-password/{token}` | public, single-use token, CSRF |
 | GET | `/` | signed in |
 | POST | `/todos` | signed in, CSRF |
 | POST | `/todos/{id}/toggle` | signed in, owner, CSRF |
@@ -61,8 +64,8 @@ todo-web-auth/
 
 | Suite | Tests | What it covers |
 |---|---:|---|
-| unit (`lib`) | 11 | title rules, filters, counts, database helpers, rate limiter |
-| integration (`tests/auth.rs`) | 19 | signup, login, logout, CSRF, rate limit, reset, IDOR, headers, escaping |
+| unit (`lib`) | 12 | title rules, filters, counts, database helpers, rate limiter |
+| integration (`tests/auth.rs`) | 25 | signup, login, logout, CSRF, rate limit, reset, IDOR, headers, escaping |
 
 The auth suite is the security test matrix. It uses two cookie jars for the IDOR
 cases and a recording mailer for the reset link.

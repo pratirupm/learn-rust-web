@@ -5,6 +5,7 @@
  * A marker sits directly above a fenced block:
  *
  *   <!-- verify: src/domain.rs -->
+ *   <!-- verify: auth:src/auth.rs -->
  *   ```rust title="src/domain.rs"
  *   ...
  *   ```
@@ -21,6 +22,7 @@ import { join, relative } from 'node:path';
 const root = process.cwd();
 const docsDir = join(root, 'src/content/docs');
 const referenceDir = join(root, 'reference/todo-web');
+const authReferenceDir = join(root, 'reference/todo-web-auth');
 
 type Finding = { file: string; line: number; message: string };
 
@@ -47,8 +49,11 @@ function normalize(text: string): string {
 }
 
 async function referenceText(path: string): Promise<string | null> {
+	const [root, file] = path.startsWith('auth:')
+		? [authReferenceDir, path.slice('auth:'.length)]
+		: [referenceDir, path];
 	try {
-		return normalize(await readFile(join(referenceDir, path), 'utf8'));
+		return normalize(await readFile(join(root, file), 'utf8'));
 	} catch {
 		return null;
 	}
@@ -141,7 +146,7 @@ for (const file of await walk(docsDir)) {
 			findings.push({
 				file: label,
 				line: lineNo,
-				message: `block does not match reference/todo-web/${path}`,
+				message: `block does not match ${path.startsWith('auth:') ? 'reference/todo-web-auth/' : 'reference/todo-web/'}${path.replace(/^auth:/, '')}`,
 			});
 		}
 	}

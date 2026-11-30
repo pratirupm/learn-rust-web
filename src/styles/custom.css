@@ -114,3 +114,49 @@ samp {
 	-webkit-mask-image: none;
 	mask-image: none;
 }
+
+/* Long code and terminal lines wrap on phones instead of being clipped. */
+@media (max-width: 640px) {
+	.expressive-code pre,
+	.sl-markdown-content pre {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.expressive-code .ec-line {
+		white-space: pre-wrap;
+	}
+}
+
+/* Dark-mode small text and code chips need more contrast than Starlight stock. */
+:root[data-theme='dark'] {
+	--sl-color-gray-3: #b8bcc6;
+	--sl-color-gray-4: #a3a8b4;
+}
+
+:root[data-theme='dark'] .sl-markdown-content code:not(pre code) {
+	background: #3b3f49;
+	color: #eef0f5;
+}
+
+:root[data-theme='dark'] .expressive-code .ec-line.console-error .code span {
+	color: #ffb3ad !important;
+}
+
+/* Comfortable touch targets on phones. */
+@media (max-width: 640px) {
+	.sl-menu-button,
+	header button,
+	header a[role='button'],
+	.sl-link-button {
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	#starlight__sidebar a,
+	.right-sidebar a,
+	.pagefind-ui__result-link {
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+	}
+}

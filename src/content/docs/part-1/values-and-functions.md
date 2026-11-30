@@ -237,3 +237,5 @@ Rust strings are UTF-8, and a character can take several bytes. `text[0]` could 
 </details>
 
 The receipt prints and the tests pass. Next, ownership explains which values can be used again and which cannot.
+
+Next: [ownership and moves](/learn-rust-web/part-1/ownership-and-moves/).

@@ -13,6 +13,17 @@ The fix is a redirect: after a successful POST, answer `303 See Other` with a
 `Location` header, and let the browser GET the list. The pattern is called
 POST/redirect/GET, or PRG.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| form | the browser control that sends named fields |
+| `POST` | the method that sends a body |
+| body | the form fields or other data in a request |
+| `303` | see another URL; the browser follows with `GET` |
+| `422` | the body parsed but a value broke a rule |
+| query string | the `?filter=active` part of a URL |
+
 ## The behavior
 
 `POST /todos` with a valid title stores it, redirects to `/`, and the next GET
@@ -111,11 +122,20 @@ async fn create(
 
 The imports grow with the new tools:
 
-```rust
-use axum::extract::Form;
-use axum::response::Redirect;
+<!-- verify: src/web.rs -->
+```rust title="src/web.rs"
+use askama::Template;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Redirect, Response};
+use axum::routing::{get, post};
+use axum::{Form, Router};
+use serde::Deserialize;
+use sqlx::SqlitePool;
 
-use crate::domain::{Counts, Filter};
+use crate::db;
+use crate::domain::{self, Counts, Filter, Todo};
+use crate::error::{AppError, html};
 ```
 
 `Form` reads the body, `Redirect` builds the success response, and the domain
@@ -283,11 +303,11 @@ task visible. Refresh the page: no duplicate appears. The redirect did its job.
 
 ## If something went wrong
 
-**`422 Unprocessable Entity` with no message**: the form body does not match the
-struct. Check `name="title"` and the `content-type` header.
+**`422 Unprocessable Entity`**: the body decoded but a field is missing or
+invalid. Check `name="title"`. A wrong or missing content type is `415`.
 
-**`405 Method Not Allowed`**: the route is registered with `get` instead of
-`post`, or not registered at all.
+**`405 Method Not Allowed`**: the path exists with another method. If no route
+exists at all, the answer is `404`.
 
 **The task duplicates on refresh**: the handler is rendering the page instead of
 redirecting. Return `Redirect::to("/")` on success.

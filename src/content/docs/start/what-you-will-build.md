@@ -9,9 +9,9 @@ it, stores it, and redirects back to your list. You can tick a task done, edit
 its title, filter the list, and delete it. Another account cannot see or change
 your tasks.
 
-The first half of the book builds the single-user version. The last two parts
-add accounts, sessions, password reset, CSRF, per-user authorization, and
-security headers, with tests for each one.
+Parts 2–5 build the single-user version. Parts 6–7 add accounts, sessions,
+password reset, CSRF, per-user authorization, and security headers, with tests
+for each one.
 
 There is no JavaScript. Every button is a form submission, every successful
 change ends in a redirect, and every page is rendered on the server. That makes
@@ -61,7 +61,7 @@ security headers — is enforced by the server and covered by tests.
 | Async runtime | tokio |
 | HTML templates | Askama 0.16 |
 | Database | SQLite through SQLx 0.9 |
-| Styling | Pico CSS v2, classless, from a CDN |
+| Styling | Pico CSS v2, classless, vendored at `/static/pico.min.css` |
 | Errors | thiserror and a custom `IntoResponse` |
 | Passwords | Argon2id |
 | Sessions | opaque tokens stored hashed in SQLite |
@@ -73,10 +73,9 @@ you to add a crate before its test exists.
 
 ## What “finished” means
 
-The final app has a test for each route, a test that proves user text is
-escaped, a test that restarts the server and checks the data survived, a test
-that sends twenty writes at the same time, and tests that prove one user cannot
-touch another user's tasks, reuse a reset link, or post a form without a CSRF
-token. The last page runs those tests and the quality checks in front of you.
+The single-user app has tests that restart the server and send twenty writes at
+once. The authenticated app adds tests that prove one user cannot touch another
+user's tasks, reuse a reset link, or post a form without a CSRF token. The last
+page runs those tests and the quality checks in front of you.
 
 Next: [how this book works](/learn-rust-web/start/how-this-book-works/).

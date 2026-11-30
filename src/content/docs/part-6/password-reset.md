@@ -55,7 +55,11 @@ pub struct ConsoleMailer;
 
 impl Mailer for ConsoleMailer {
     fn send_password_reset(&self, to: &str, link: &str) -> anyhow::Result<()> {
-        tracing::info!(email = %to, link = %link, "password reset link");
+        if cfg!(debug_assertions) {
+            tracing::info!(to, link, "password reset link (development)");
+        } else {
+            tracing::warn!(to, "console mailer is development-only");
+        }
         Ok(())
     }
 }
@@ -67,29 +71,36 @@ same trait with an email provider.
 
 ## Request a reset
 
+<!-- verify: auth:src/web.rs -->
 ```rust
-async fn forgot_password(
+async fn forgot(
     State(state): State<AppState>,
-    jar: CookieJar,
+    headers: HeaderMap,
     Form(form): Form<ForgotForm>,
 ) -> Result<Response, AppError> {
-    check_csrf(&headers, &form.csrf)?;
-    let email = form.email.trim().to_lowercase();
-    state.limiter.allow_reset(&email)?;
+    auth::check_csrf(&headers, &form.csrf)?;
+    let ForgotForm { csrf, email } = form;
 
-    if let Some(user) = db::user_by_email(&state.pool, &email).await? {
-        db::delete_password_resets(&state.pool, user.id).await?;
-        let token = db::create_password_reset(&state.pool, user.id).await?;
-        let link = format!("{}/reset-password/{}", state.config.base_url, token);
-        state.mailer.send_password_reset(&user.email, &link)?;
+    let key = email.trim().to_lowercase();
+    if state.limiter.is_limited(&key) {
+        return Err(AppError::RateLimited);
+    }
+    state.limiter.record(&key);
+
+    if let Some(email) = auth::normalize_email(&email)
+        && let Some(user) = db::user_by_email(&state.pool, &email).await?
+    {
+        send_reset_link(&state, user.id, &email).await?;
     }
 
-    render_message(
-        &state,
-        &jar,
-        "If that email exists, a reset link has been generated.",
-    )
-    .await
+    let page = ForgotPage {
+        email,
+        message: GENERIC_RESET_MESSAGE.to_string(),
+        current_email: String::new(),
+        csrf: csrf.clone(),
+    };
+
+    render(&page, StatusCode::OK, &csrf, &state.config)
 }
 ```
 
@@ -98,6 +109,37 @@ before the new one is created, so only the newest link works.
 
 `config.base_url` comes from configuration, not the request's `Host` header. A
 forged `Host` would otherwise put an attacker's domain in the email.
+
+The generic handler delegates the token and link to one helper:
+
+<!-- verify: auth:src/web.rs -->
+```rust title="src/web.rs"
+async fn send_reset_link(state: &AppState, user_id: i64, email: &str) -> Result<(), AppError> {
+    db::delete_password_resets(&state.pool, user_id).await?;
+
+    let token = auth::random_token();
+    let now = auth::now_unix();
+    db::create_password_reset(
+        &state.pool,
+        &auth::hash_token(&token),
+        user_id,
+        now + auth::RESET_TTL_SECONDS,
+        now,
+    )
+    .await?;
+
+    let link = format!(
+        "{}/reset-password/{token}",
+        state.config.base_url.trim_end_matches('/')
+    );
+
+    if let Err(error) = state.mailer.send_password_reset(email, &link) {
+        tracing::error!(%error, "failed to send password reset email");
+    }
+
+    Ok(())
+}
+```
 
 ## Reset
 
@@ -115,7 +157,8 @@ must not leave that session alive.
 - Tokens are random, hashed at rest, single-use, and expire on a short timer.
 - The reset page sends `Cache-Control: no-store` and `Referrer-Policy:
   no-referrer`.
-- Rate limit reset requests by email and IP.
+- Rate limit reset requests by email. Add an IP or gateway limit in production;
+  the app is single-process and keys by email.
 - CSRF token on the request and reset forms.
 - Never log the raw token in production. The console mailer is development-only.
 - After a reset, delete all sessions.
@@ -157,7 +200,7 @@ many requests. Each one is a small contract.
 or the row expired. Hash the raw token the same way in both places.
 
 **The link points at the wrong host**: the code used the request `Host` header.
-Use `PUBLIC_BASE_URL` from config.
+Use `BASE_URL` from config.
 
 **The old password still works**: the update targeted the wrong user, or the
 handler re-rendered instead of returning after the update.

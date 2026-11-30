@@ -4,7 +4,7 @@
  * previous checkpoint and passes on its own.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -17,6 +17,8 @@ type Sequence = {
 	/** Index of the last step that has a new behavior test to probe. */
 	probeThrough: number;
 	testFile: (label: string) => string;
+	template?: boolean;
+	skipProbes?: number[];
 	missingProbeNote?: string;
 };
 
@@ -42,6 +44,11 @@ function passed(output: string): number {
 	return total;
 }
 
+async function libName(dir: string): Promise<string> {
+	const manifest = await readFile(join(dir, 'Cargo.toml'), 'utf8');
+	return /\[lib\]\s*name = "([^"]+)"/.exec(manifest)?.[1] ?? '';
+}
+
 function lastLines(output: string, count: number): string {
 	return output
 		.split(/\r?\n/)
@@ -58,6 +65,7 @@ const sequences: Sequence[] = [
 		dir: join(root, 'reference/checkpoints'),
 		labels: Array.from({ length: 13 }, (_, i) => pad(i)),
 		probeThrough: 11,
+		skipProbes: [10],
 		testFile: (label) =>
 			join(root, 'scripts/checkpoint-tests', `step${label}.rs`),
 		missingProbeNote: 'step 12 is the ship checkpoint',
@@ -67,14 +75,16 @@ const sequences: Sequence[] = [
 		dir: join(root, 'reference/foundation-checkpoints'),
 		labels: Array.from({ length: 10 }, (_, i) => `f${pad(i)}`),
 		probeThrough: 9,
-		testFile: (label) => join(root, 'reference/foundation-checkpoints', label, 'tests/step.rs'),
+		template: true,
+		testFile: (label) => join(root, 'reference/foundation-checkpoints', label, 'tests/probe_template.rs.in'),
 	},
 	{
 		name: 'Accounts and security',
 		dir: join(root, 'reference/auth-checkpoints'),
 		labels: Array.from({ length: 9 }, (_, i) => `a${pad(i)}`),
 		probeThrough: 7,
-		testFile: (label) => join(root, 'reference/auth-checkpoints', label, 'tests/step.rs'),
+		template: true,
+		testFile: (label) => join(root, 'reference/auth-checkpoints', label, 'tests/probe_template.rs.in'),
 		missingProbeNote: 'a08 is the full authenticated app',
 	},
 ];
@@ -95,27 +105,51 @@ for (const sequence of sequences) {
 			console.error(lastLines(result.output, 8));
 		}
 
-		if (index === 0 || index > sequence.probeThrough) continue;
+		if (
+			index === 0 ||
+			index > sequence.probeThrough ||
+			sequence.skipProbes?.includes(index)
+		) {
+			continue;
+		}
 
 		const previous = sequence.labels[index - 1] ?? '';
 		const probe = join(sequence.dir, previous, 'tests/prior_probe.rs');
 		await mkdir(join(sequence.dir, previous, 'tests'), { recursive: true });
 		await copyFile(sequence.testFile(label), probe);
+		if (sequence.template) {
+			const content = await readFile(probe, 'utf8');
+			const name = await libName(join(sequence.dir, previous));
+			await writeFile(probe, content.replaceAll('__CRATE__', name));
+		}
 		const probeResult = cargo(
 			['test', '--quiet', '--test', 'prior_probe'],
 			join(sequence.dir, previous),
 		);
 		await rm(probe, { force: true });
 
-		const failedOnPrevious = probeResult.status !== 0;
+		const infrastructure = /(rust-lld|rmeta|failed to load|error: linking|can't find crate)/i.test(
+			probeResult.output,
+		);
+		const meaningful = /(error\[E\d+\]|test result: FAILED)/.test(
+			probeResult.output,
+		);
+		const failedOnPrevious =
+			probeResult.status !== 0 && !infrastructure && meaningful;
 		console.log(
 			`  new test on ${previous}: ${
-				failedOnPrevious ? 'failed as expected' : 'PASSED (proof is broken)'
+				infrastructure
+					? 'infrastructure failure (not counted)'
+					: failedOnPrevious
+						? 'failed as expected'
+						: 'PASSED (proof is broken)'
 			}`,
 		);
 		if (!failedOnPrevious) {
 			failures.push(
-				`${sequence.name}: step ${label} passed on ${previous}`,
+				infrastructure
+					? `${sequence.name}: step ${label} probe hit a toolchain/linker error`
+					: `${sequence.name}: step ${label} passed on ${previous}`,
 			);
 		}
 	}

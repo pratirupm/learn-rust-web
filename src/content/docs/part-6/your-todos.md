@@ -43,7 +43,7 @@ async fn user_b_cannot_touch_user_as_todo() {
 
     let alice_page = alice.get("/").await.text().await.unwrap();
     assert!(alice_page.contains("alice's task"));
-    assert!(!alice_page.contains("done"));
+    assert!(!alice_page.contains("<del>alice's task</del>"));
 }
 ```
 
@@ -52,8 +52,12 @@ bug.
 
 ## The extractor
 
+<!-- verify: auth:src/auth.rs -->
 ```rust
-pub struct CurrentUser(pub User);
+pub struct CurrentUser {
+    pub id: i64,
+    pub email: String,
+}
 
 impl FromRequestParts<AppState> for CurrentUser {
     type Rejection = AppError;
@@ -62,21 +66,19 @@ impl FromRequestParts<AppState> for CurrentUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let jar = CookieJar::from_headers(&parts.headers);
-        let token = jar
-            .get(SESSION_COOKIE)
-            .map(|cookie| cookie.value().to_string())
-            .ok_or(AppError::Unauthorized)?;
+        let Some(token) = cookie_value(&parts.headers, SESSION_COOKIE) else {
+            return Err(AppError::Unauthorized);
+        };
 
-        let user = db::session_user(
-            &state.pool,
-            &auth::hash_token(&token),
-            auth::now_unix(),
-        )
-        .await?
-        .ok_or(AppError::Unauthorized)?;
+        let now = now_unix();
+        let token_hash = hash_token(&token);
+        if let Some((id, email)) = db::session_user(&state.pool, &token_hash, now).await? {
+            return Ok(Self { id, email });
+        }
 
-        Ok(CurrentUser(user))
+        // Expired rows would otherwise accumulate for every abandoned browser.
+        db::delete_expired_sessions(&state.pool, now).await?;
+        Err(AppError::Unauthorized)
     }
 }
 ```

@@ -162,6 +162,10 @@ pub fn csrf_token(headers: &HeaderMap) -> String {
 pub fn check_csrf(headers: &HeaderMap, submitted: &str) -> Result<(), AppError> {
     let cookie = cookie_value(headers, CSRF_COOKIE).ok_or(AppError::Csrf)?;
 
+    if !is_token(&cookie) || !is_token(submitted) {
+        return Err(AppError::Csrf);
+    }
+
     if constant_time_eq(&cookie, submitted) {
         Ok(())
     } else {
@@ -242,6 +246,15 @@ mod tests {
         assert!(constant_time_eq("same-value", "same-value"));
         assert!(!constant_time_eq("same-value", "different-value"));
         assert!(!constant_time_eq("short", "longer"));
+    }
+
+    #[test]
+    fn empty_csrf_values_are_rejected() {
+        assert!(check_csrf(&HeaderMap::new(), "").is_err());
+
+        let mut headers = HeaderMap::new();
+        headers.insert(COOKIE, "csrf=".parse().unwrap());
+        assert!(check_csrf(&headers, "").is_err());
     }
 
     #[test]

@@ -50,17 +50,44 @@ to lose during a cleanup; the test keeps them.
 A CSP that allows a CDN is weaker than one that allows only this origin. Pico is
 one small CSS file, so vendor it:
 
+<!-- verify: auth:src/web.rs -->
 ```rust
-let app = Router::new()
-    .nest_service("/static", ServeDir::new("static"))
-    // routes...
-    .layer(SetResponseHeaderLayer::overriding(
+const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const PERMISSIONS_POLICY: &str = "camera=(), microphone=(), geolocation=()";
+
+...
+
+async fn security_headers(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+
+    headers.insert(
         header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(
-            "default-src 'self'; style-src 'self'; img-src 'self' data:; \
-             form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-        ),
-    ));
+        HeaderValue::from_static(CONTENT_SECURITY_POLICY),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(
+        HeaderName::from_static("permissions-policy"),
+        HeaderValue::from_static(PERMISSIONS_POLICY),
+    );
+
+    if state.config.secure_cookies {
+        headers.insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000; includeSubDomains"),
+        );
+    }
+
+    response
+}
 ```
 
 `default-src 'self'` blocks external scripts, styles, fonts, and frames. `form-
@@ -86,8 +113,9 @@ for modern browsers. `Referrer-Policy` keeps reset tokens out of the `Referer`
 header when a user follows an external link. `Permissions-Policy` turns off
 features the app does not use.
 
-HSTS is only sent in production over HTTPS. Sending it on local HTTP would make
-the browser refuse the dev server.
+HSTS is sent when `SECURE_COOKIES` is on. Production must terminate TLS; browsers
+ignore HSTS received over plain HTTP, and the app does not try to infer the
+scheme from proxy headers.
 
 ## Rate limits
 
@@ -119,17 +147,15 @@ rule; say that out loud in the code review.
 Apply the limiter to login and forgot-password. Key login by normalized email;
 key reset by email and optionally IP.
 
-## Safe redirects
+## Redirects
 
-```rust
-pub fn safe_next(next: Option<String>) -> String {
-    next.filter(|path| path.starts_with('/') && !path.starts_with("//"))
-        .unwrap_or_else(|| "/".to_string())
-}
-```
+This app does not accept a `next` parameter. Login always goes to `/`; logout
+goes to `/login`. That removes the open-redirect class entirely.
 
-`//evil.example` is a protocol-relative URL; a browser treats it as another
-host. Reject it. Only a single leading slash is local.
+If you add a `next` parameter later, validate it against a fixed origin, not
+with a `starts_with('/')` check. `//evil.example` and `/\evil.example` are
+treated as another host by browsers. A URL parser plus an origin comparison is
+the safe shape.
 
 ## Session and cookie review
 
@@ -151,13 +177,13 @@ Do not add `'unsafe-inline'` to make a warning disappear.
 **Rate limiting blocks the tests**: each test app needs a fresh limiter, and
 tests should not share a key.
 
-**Login redirects to another site**: `safe_next` is missing, or the check allows
-`//`.
+**A new `next` parameter redirects to another site**: validate it against the
+app's origin with a URL parser; do not trust a leading slash alone.
 
 ## Save this step
 
 ```console
-$ git add src/security.rs src/main.rs src/web.rs static/ tests/auth.rs
+$ git add src/rate_limit.rs src/main.rs src/web.rs static/ tests/auth.rs
 $ git commit -m "Add security headers and rate limits"
 ```
 

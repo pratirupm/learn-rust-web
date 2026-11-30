@@ -24,6 +24,8 @@ const GENERIC_RESET_MESSAGE: &str = "If that email exists, a reset link has been
 const INVALID_RESET_MESSAGE: &str = "This reset link is invalid or has expired.";
 const INVALID_EMAIL_MESSAGE: &str = "Enter a valid email address.";
 
+const DUMMY_PASSWORD_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$DYIelRdX1QgMRNxrAWI1Yg$iqkS7ksRbc0fzU0bDK48Z3QzIg0499jwZEaicCGymvM";
+
 const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 const PERMISSIONS_POLICY: &str = "camera=(), microphone=(), geolocation=()";
 const STATIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/static");
@@ -448,7 +450,11 @@ async fn login(
     let user = db::user_by_email(&state.pool, &email).await?;
     let password_ok = match &user {
         Some(user) => auth::verify_password(password, user.password_hash.clone()).await,
-        None => false,
+        None => {
+            // Spend the same Argon2 work for an unknown email.
+            auth::verify_password(password, DUMMY_PASSWORD_HASH.to_string()).await;
+            false
+        }
     };
 
     let Some(user) = user else {

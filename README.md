@@ -25,12 +25,11 @@ The dev server runs at <http://localhost:4321/learn-rust-web/>.
 ```console
 $ bun run lint         # house style
 $ bun run stats        # prose word counts
-$ bun run verify       # quoted code matches the reference app
-$ bun run checkpoints  # per-step tests pass, and fail on the previous step
+$ bun run verify       # quoted code matches the reference apps
+$ bun run checkpoints  # three sequences: per-step tests fail on the previous step
 $ bun run app:check    # cargo fmt, clippy, tests (single-user)
 $ bun run app:auth-check # cargo fmt, clippy, tests (accounts/security)
-$ bun run checkpoints  # three sequences: per-step tests fail on the previous step
-$ bun run check        # Astro check, prose lint, code verification
+$ bun run check        # Astro check, lint, verify, concepts, stats
 $ bun run build        # production site
 $ bun run links        # internal links in the built site
 ```
@@ -38,15 +37,14 @@ $ bun run links        # internal links in the built site
 ## Layout
 
 ```text
-src/content/docs/        the book: start pages, four parts, appendices
+src/content/docs/        the book: start pages, seven parts, appendices
 src/styles/              fonts and theme
 public/fonts/            0xProto woff2 files and OFL license
 public/images/           screenshots of the finished app
-scripts/                 prose lint, stats, link checker, code verification
-reference/todo-web/      the tested single-user app, not published
+scripts/                 prose lint, stats, link checker, code verification, checkpoints
+reference/todo-web/      the tested single-user app (Parts 2–5), not published
 reference/todo-web-auth/ the tested accounts/security app, not published
 reference/checkpoints/   generated per-step snapshots, not published
-scripts/                 prose lint, stats, link checker, code verification, checkpoints
 STYLE.md                 house style for every page
 CODE-STYLE.md            Rust web conventions
 rust-toolchain.toml      pinned Rust toolchain
@@ -54,9 +52,9 @@ rust-toolchain.toml      pinned Rust toolchain
 
 ## Reference app
 
-`reference/todo-web/` is the final state of the app. Every titled code block in
-the book is checked against it by `bun run verify`. The app is not linked from
-the site and is not part of the reader's path.
+`reference/todo-web/` is the single-user app from Parts 2–5;
+`reference/todo-web-auth/` is the final authenticated app. Every `verify:`-marked
+code block is checked against one of them by `bun run verify`.
 
 ```console
 $ cd reference/todo-web

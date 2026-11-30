@@ -642,6 +642,7 @@ ${deps}${dev}`,
 		join(dir, 'tests/step.rs'),
 		step.test.replaceAll('__CRATE__', crateName),
 	);
+	await write(join(dir, 'tests/probe_template.rs.in'), step.test);
 }
 
 async function main() {

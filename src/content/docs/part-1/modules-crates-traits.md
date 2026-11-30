@@ -51,7 +51,15 @@ pub mod task;
 pub mod text;
 ```
 
-`pub mod task;` includes `src/task.rs` and makes the module visible outside the library. The binary can then use it:
+`src/text.rs` defines the helper the binary imports:
+
+```rust title="src/text.rs"
+pub fn normalize(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+```
+
+`pub mod task;` includes `src/task.rs` and makes the module visible outside the library. The binary can then use both:
 
 ```rust title="src/main.rs"
 use greeter::task::{Summary, Task};
@@ -190,3 +198,5 @@ You can implement a trait for a type only if the trait or the type is local to y
 </details>
 
 Modules keep the code organized, and traits name the behavior. Next, async lets the program wait without blocking a thread.
+
+Next: [async without magic](/learn-rust-web/part-1/async-without-magic/).

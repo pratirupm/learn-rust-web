@@ -186,3 +186,5 @@ A function call looks like `println("hi")`. The `!` makes `println` a macro: it 
 </details>
 
 The program runs, the test passes, and the state is saved. Next, values and functions give it something to work with.
+
+Next: [values and functions](/learn-rust-web/part-1/values-and-functions/).

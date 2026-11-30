@@ -11,6 +11,15 @@ Both mutations are forms. The browser sends a POST with no body, the server
 changes one row, and the response is another redirect. The id in the URL decides
 which row. If the row is gone, the answer is `404`, not a silent success.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| path parameter | a value inside the URL, such as the `7` in `/todos/7` |
+| `Path` | the axum extractor for path parameters |
+| rows affected | how many database rows a write changed |
+| redirect | a response that sends the browser to another URL |
+
 ## The behavior
 
 The list shows stored tasks. Toggling flips done and the page shows a struck
@@ -234,6 +243,89 @@ pub fn router(pool: SqlitePool) -> Router {
 The edit and update routes arrive with their handlers in the next step, so every
 step still compiles.
 
+## Replace the list with a table
+
+The Part 3 page renders a `<ul>`. This step needs a table with a done column,
+a task column, and an actions column. Replace the `<ul>...</ul>` block in
+`templates/index.html` with the table below. The navigation, counts, and filter
+links are the ones introduced with the page struct.
+
+<!-- verify: templates/index.html -->
+```html title="templates/index.html"
+{% extends "base.html" %}
+
+{% block title %}Todo{% endblock %}
+
+{% block content %}
+<nav>
+  <ul>
+    <li><strong>Todo</strong></li>
+  </ul>
+  <ul>
+    <li><a href="/?filter=all"{% if filter == "all" %} aria-current="page"{% endif %}>All ({{ counts.total }})</a></li>
+    <li><a href="/?filter=active"{% if filter == "active" %} aria-current="page"{% endif %}>Active ({{ counts.active }})</a></li>
+    <li><a href="/?filter=done"{% if filter == "done" %} aria-current="page"{% endif %}>Done ({{ counts.done }})</a></li>
+  </ul>
+</nav>
+
+<hgroup>
+  <h1>Today</h1>
+  <p>{{ counts.active }} active &middot; {{ counts.done }} done</p>
+</hgroup>
+
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/todos">
+  <div role="group">
+    <input type="text" name="title" value="{{ draft }}" placeholder="What needs doing?" aria-label="New task" required maxlength="200" autofocus>
+    <button type="submit">Add</button>
+  </div>
+</form>
+
+{% if todos.is_empty() %}
+<p><em>Nothing here yet.</em></p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Done</th>
+      <th>Task</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for todo in todos %}
+    <tr>
+      <td>
+        <form method="post" action="/todos/{{ todo.id }}/toggle">
+          <button type="submit" class="{% if todo.done %}secondary{% else %}outline{% endif %}" aria-label="Toggle {{ todo.title }}">{% if todo.done %}&#10003;{% else %}&#9711;{% endif %}</button>
+        </form>
+      </td>
+      <td>{% if todo.done %}<del>{{ todo.title }}</del>{% else %}{{ todo.title }}{% endif %}</td>
+      <td>
+        <form method="post" action="/todos/{{ todo.id }}/delete">
+          <div role="group">
+            <button type="submit" formmethod="get" formaction="/todos/{{ todo.id }}/edit" class="secondary outline">Edit</button>
+            <button type="submit" class="secondary outline">Delete</button>
+          </div>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
+```
+
+This is the full template. The earlier `<ul>` version is gone. The Pico
+stylesheet link is still in `base.html`; Part 5 explains why it moves under
+`/static` later.
+
 ## The template rows
 
 Each row has a toggle form and an actions form. The actions form uses two submit
@@ -270,14 +362,14 @@ test toggle_and_delete_change_the_list ... ok
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
 ```
 
-The edit test passes because the edit code is already in the reference; if you
-are building in order, expect that test to be red until the next step. The
-important thing is that create, toggle, and delete are covered.
+The reference also has an edit test. This step does not add it yet; the edit
+handlers arrive in the next step. The important thing here is that create,
+toggle, and delete are covered.
 
 ## If something went wrong
 
-**`404` for a task that exists**: the id is a string in the form, and the path
-extractor expects an integer. Check the URL and the `Path<i64>` type.
+**`400` for a non-integer id**: the id is in the URL, and `Path<i64>` cannot
+parse it. A missing row is `404`; a malformed id is `400`.
 
 **The toggle button does nothing**: the `action` points at `/todos/{id}/toggle`,
 but the router uses a different path. They must match exactly, including the

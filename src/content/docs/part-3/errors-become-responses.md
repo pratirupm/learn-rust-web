@@ -13,6 +13,16 @@ the specific error into that type, and one `IntoResponse` implementation decides
 what the client sees. The logs keep the details; the browser gets a short,
 honest message.
 
+## New words
+
+| Word | Meaning |
+|---|---|
+| trait | a set of methods a type can implement |
+| `IntoResponse` | the axum trait that turns a value into a response |
+| fallback | the handler for an unknown path |
+| `404` | not found |
+| `405` | the path exists with another method |
+
 ## The behavior
 
 An unknown path returns `404`, and the wrong method on a known path returns
@@ -118,7 +128,8 @@ same `?` path as a database failure.
 
 ## The fallback
 
-A 404 does not come from a handler. Register a fallback on the router:
+A `404` for an unknown path does not come from a route handler. Register a
+fallback on the router:
 
 <!-- verify: src/web.rs -->
 ```rust title="src/web.rs"
@@ -169,11 +180,13 @@ missing, or it is in a different module and not imported.
 **`the trait 'From<sqlx::Error>' is not implemented for 'AppError'`**: the
 `#[from]` attribute is missing on the variant.
 
-**`404` still returns the default axum page**: `.fallback(not_found)` is missing,
-or it was added after `.with_state` in a way that replaced the state.
+**`404` still returns the default axum page**: `.fallback(not_found)` is
+missing. The order relative to `.with_state` is a style choice in axum 0.8, not
+the cause.
 
-**`405` becomes `404`**: the path has no POST route, so axum cannot know the
-method is wrong. Register the route first.
+**`405` becomes `404`**: the path has no route at all, so axum cannot know the
+method is wrong. Register the route first. A wrong content type is `415`, not
+`422`.
 
 ## Save this step
 

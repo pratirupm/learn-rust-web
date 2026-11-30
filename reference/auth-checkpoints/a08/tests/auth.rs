@@ -795,3 +795,127 @@ async fn titles_are_html_escaped() {
     assert!(body.contains("&#60;script&#62;alert(1)&#60;/script&#62;"));
     assert!(!body.contains(payload));
 }
+
+#[tokio::test]
+async fn password_hashes_are_argon2id_with_unique_salts() {
+    let app = spawn_app().await;
+    let browser = app.browser();
+    browser.signup("ada@example.com", PASSWORD).await;
+    browser.signup("bob@example.com", PASSWORD).await;
+
+    let hashes: Vec<String> = sqlx::query_scalar("SELECT password_hash FROM users ORDER BY id")
+        .fetch_all(&app.pool)
+        .await
+        .unwrap();
+
+    assert_eq!(hashes.len(), 2);
+    assert!(hashes[0].starts_with("$argon2id$"));
+    assert_ne!(hashes[0], PASSWORD);
+    assert_ne!(hashes[0], hashes[1]);
+}
+
+#[tokio::test]
+async fn session_and_reset_tokens_are_stored_hashed() {
+    let app = spawn_app().await;
+    let browser = app.browser();
+    let response = browser.signup("ada@example.com", PASSWORD).await;
+    let cookie = set_cookie(&response);
+    let raw_session = cookie
+        .split(';')
+        .next()
+        .unwrap()
+        .strip_prefix("session=")
+        .unwrap();
+
+    let stored_session: String = sqlx::query_scalar("SELECT token_hash FROM sessions")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_ne!(stored_session, raw_session);
+    assert_eq!(stored_session, todo_web_auth::auth::hash_token(raw_session));
+
+    let link = request_reset_link(&app, &browser, "ada@example.com").await;
+    let raw_reset = reset_token(&link);
+    let stored_reset: String = sqlx::query_scalar("SELECT token_hash FROM password_reset_tokens")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_ne!(stored_reset, raw_reset);
+    assert_eq!(stored_reset, todo_web_auth::auth::hash_token(&raw_reset));
+}
+
+#[tokio::test]
+async fn sql_injection_title_is_stored_as_text() {
+    let app = spawn_app().await;
+    let browser = app.browser();
+    browser.signup("ada@example.com", PASSWORD).await;
+
+    let title = "'; DROP TABLE todos; --";
+    let response = browser.add_todo(title).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+
+    let body = browser.get_text("/").await;
+    assert!(body.contains("DROP TABLE"));
+
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM todos")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[tokio::test]
+async fn secure_cookies_are_set_when_configured() {
+    let app = spawn_app_with_secure(true).await;
+    let browser = app.browser();
+    let response = browser.signup("ada@example.com", PASSWORD).await;
+
+    let cookies = response
+        .headers()
+        .get_all(reqwest::header::SET_COOKIE)
+        .iter()
+        .map(|value| value.to_str().unwrap().to_string())
+        .collect::<Vec<_>>();
+    assert!(cookies.iter().any(|cookie| cookie.contains("Secure")));
+}
+
+#[tokio::test]
+async fn login_rotates_the_session() {
+    let app = spawn_app().await;
+    let browser = app.browser();
+    browser.signup("ada@example.com", PASSWORD).await;
+
+    let before: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(before, 1);
+
+    let csrf = browser.csrf("/login").await;
+    let response = browser.login("ada@example.com", PASSWORD, &csrf).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+
+    let after: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(after, 1, "old session should be deleted, not accumulated");
+}
+
+#[tokio::test]
+async fn empty_csrf_cookie_is_rejected() {
+    let app = spawn_app().await;
+    let client = Client::builder().redirect(Policy::none()).build().unwrap();
+    let response = client
+        .post(format!("http://{}/login", app.addr))
+        .header("cookie", "csrf=")
+        .form(&[
+            ("email", "ada@example.com"),
+            ("password", PASSWORD),
+            ("csrf", ""),
+        ])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}

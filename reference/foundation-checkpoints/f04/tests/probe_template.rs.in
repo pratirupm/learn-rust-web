@@ -1,0 +1,9 @@
+#[test]
+fn borrows_read_and_write() {
+    let text = String::from("hello");
+    assert_eq!(__CRATE__::length(&text), 5);
+
+    let mut items = Vec::new();
+    __CRATE__::push_item(&mut items, "milk");
+    assert_eq!(items, vec!["milk".to_string()]);
+}

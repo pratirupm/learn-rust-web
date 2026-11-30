@@ -1,0 +1,8 @@
+#[test]
+fn passwords_are_hashed_and_verified() {
+    assert!(__CRATE__::validate_password("short").is_err());
+    let hash = __CRATE__::hash_password("correct horse battery staple").unwrap();
+    assert!(hash.starts_with("$argon2"));
+    assert!(__CRATE__::verify_password("correct horse battery staple", &hash));
+    assert!(!__CRATE__::verify_password("wrong password", &hash));
+}

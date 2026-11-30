@@ -1,0 +1,4 @@
+#[test]
+fn greeting_is_printed() {
+    assert_eq!(__CRATE__::greeting(), "Hello, Rust");
+}

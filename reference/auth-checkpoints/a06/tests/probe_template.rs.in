@@ -1,0 +1,6 @@
+#[test]
+fn csrf_needs_a_matching_cookie() {
+    assert!(__CRATE__::csrf_ok(Some("abc"), "abc"));
+    assert!(!__CRATE__::csrf_ok(Some("abc"), "abd"));
+    assert!(!__CRATE__::csrf_ok(None, "abc"));
+}
