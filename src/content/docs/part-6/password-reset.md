@@ -104,8 +104,11 @@ async fn forgot(
 }
 ```
 
-The response does not depend on whether the user exists. The token is deleted
-before the new one is created, so only the newest link works.
+The body and status do not depend on whether the user exists. The known-email
+path does more work to create and deliver the token, so timing can still differ;
+production should queue delivery if that matters. The token is deleted before the new one is created, so normally only the newest
+link works. Two concurrent requests can interleave; production wraps the
+delete-and-create in one transaction or adds a unique user constraint.
 
 `config.base_url` comes from configuration, not the request's `Host` header. A
 forged `Host` would otherwise put an attacker's domain in the email.
@@ -211,7 +214,7 @@ the same transaction as the password update.
 ## Save this step
 
 ```console
-$ git add src/reset.rs src/mailer.rs src/web.rs templates/forgot.html templates/reset.html tests/auth.rs
+$ git add src/mailer.rs src/db.rs src/web.rs templates/forgot.html templates/reset.html tests/auth.rs
 $ git commit -m "Add password reset"
 ```
 

@@ -64,7 +64,7 @@ todo-web-auth/
 
 | Suite | Tests | What it covers |
 |---|---:|---|
-| unit (`lib`) | 12 | title rules, filters, counts, database helpers, rate limiter |
+| unit (`lib`) | 12 | title rules, filters, counts, auth/token/CSRF helpers, rate limiter |
 | integration (`tests/auth.rs`) | 25 | signup, login, logout, CSRF, rate limit, reset, IDOR, headers, escaping |
 
 The auth suite is the security test matrix. It uses two cookie jars for the IDOR

@@ -95,6 +95,17 @@ action 'self'` keeps forms on this origin. The template links
 `/static/pico.min.css`, and the reader copies the Pico file plus its license
 into `static/`.
 
+Serve the vendored file from the router, and enable the filesystem feature:
+
+```console
+$ cargo add tower-http --features trace,fs
+```
+
+<!-- verify: auth:src/web.rs -->
+```rust title="src/web.rs"
+.nest_service("/static", ServeDir::new(STATIC_DIR))
+```
+
 The app has no inline scripts or styles, so the policy does not need
 `'unsafe-inline'`. That is a design decision paying off.
 

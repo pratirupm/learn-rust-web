@@ -43,11 +43,11 @@ release builds do not log the link.
 $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
 44 pages checked: 0 error(s), 25 warning(s)
-98 code block(s) checked: 0 problem(s)
-Concept order is clean across 29 pages
+99 code block(s) checked: 0 problem(s)
+Concept scan (curated terms, allowlisted previews) is clean across 29 pages
 
 $ bun run stats
-44 pages, 29,024 prose words, 0 outside 500–2,000
+44 pages, 29,139 prose words, 0 outside 500–2,000
 
 $ bun run build
 45 page(s) built
@@ -67,7 +67,7 @@ previous checkpoint and passes on its own:
 
 | Sequence | Checkpoints | Prior-step probes |
 |---|---|---|
-| Single-user app | `00…12` | 01–11 fail on the previous; 10 is the e2e-harness step |
+| Single-user app | `00…12` | 01–09 and 11 fail on the previous; 10 is the e2e-harness step |
 | First Rust | `f00…f09` | f01–f09 fail on the previous |
 | Accounts and security | `a00…a08` | a01–a07 fail on the previous; a08 is the 37-test app |
 
@@ -88,7 +88,7 @@ a08: ok — 37 test(s) passed
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
-That is 27 prior-step probes, plus the 28-test single-user app and the 37-test
+That is 26 prior-step probes, plus the 28-test single-user app and the 37-test
 auth app at their ship checkpoints. The checkpoint crates are small behavior
 snapshots, not byte-for-byte historical copies of every file; the final apps
 remain the source of truth for quoted code.

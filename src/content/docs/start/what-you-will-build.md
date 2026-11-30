@@ -40,8 +40,10 @@ security headers — is enforced by the server and covered by tests.
 
 | Method | Path | What happens |
 |---|---|---|
-| GET | `/signup` | Create an account |
-| GET | `/login` | Sign in |
+| GET | `/signup` | Show the signup form |
+| POST | `/signup` | Create an account |
+| GET | `/login` | Show the login form |
+| POST | `/login` | Sign in |
 | POST | `/logout` | Delete the session and return to login |
 | GET/POST | `/forgot-password` | Request a reset link (printed in development) |
 | GET/POST | `/reset-password/{token}` | Set a new password with a single-use link |

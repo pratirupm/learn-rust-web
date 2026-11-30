@@ -23,8 +23,8 @@ this server knows.
 
 ## The behavior
 
-A POST without a valid CSRF token is rejected with `403`, before any handler
-runs. A POST with the token from the rendered form succeeds.
+A POST without a valid CSRF token is rejected with `403` before validation or
+mutation. The session extractor and the form parser may already have run. A POST with the token from the rendered form succeeds.
 
 Write the test:
 
@@ -111,7 +111,8 @@ The `#[serde(default)]` matters: without it, a missing token is rejected by
 the `Form` extractor as `422` before the handler can return `403`. With the
 default, the empty string reaches `check_csrf` and the handler decides.
 
-Validate the token before validation, rate limits, or database work. A forged
+Validate the token before validation, rate limits, or mutation. The session
+extractor may already have looked up the session. A forged
 request should not reach any of those.
 
 ## Why `SameSite` is not enough
@@ -131,8 +132,7 @@ and cookie check apply to `/login` and `/signup`.
 **Every POST returns `403`**: the cookie is not being set on GET, or the form
 field name does not match the struct field.
 
-**The token changes on every request**: `ensure_csrf` generates a new value even
-when one exists. Reuse the cookie value.
+**The token changes on every request**: `auth::csrf_token` generates a new value even when one exists. Reuse the cookie value.
 
 **The token works in one browser but not another**: the cookie is `Secure` and
 the second browser is on plain HTTP. Gate `Secure` on production.

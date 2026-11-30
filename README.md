@@ -26,7 +26,7 @@ The dev server runs at <http://localhost:4321/learn-rust-web/>.
 $ bun run lint         # house style
 $ bun run stats        # prose word counts
 $ bun run verify       # quoted code matches the reference apps
-$ bun run checkpoints  # three sequences: per-step tests fail on the previous step
+$ bun run checkpoints  # three sequences: behavior-step tests fail on the previous step
 $ bun run app:check    # cargo fmt, clippy, tests (single-user)
 $ bun run app:auth-check # cargo fmt, clippy, tests (accounts/security)
 $ bun run check        # Astro check, lint, verify, concepts, stats

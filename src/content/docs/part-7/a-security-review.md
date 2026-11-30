@@ -29,6 +29,7 @@ It does not make the app audited. It makes the assumptions visible.
 | Tasks | IDOR | `user_id` in every query | two-user test |
 | Forms | CSRF | token on every POST | missing-token `403` |
 | Login | guessing | rate limit, generic errors | five-failure `429` |
+| Signup | enumeration | generic message; no limiter yet | residual risk |
 | Reset | account takeover | single-use hashed token, expiry, session deletion | reuse/expiry test |
 | Browser | XSS/clickjacking | escaping, CSP, `frame-ancestors` | escaped-title/header test |
 | Database | SQL injection | bound values only | quote-in-title test |
@@ -70,7 +71,8 @@ a major upgrade. A dependency is code you ship.
 - Read secrets from the environment, never from a committed file.
 - `BASE_URL` and `SECURE_COOKIES` are configuration, not secrets.
 - If you add a signing key later, keep it out of Git and rotate it.
-- Never log passwords, session tokens, reset tokens, or full request bodies.
+- Never log passwords, session tokens, reset tokens, or full request bodies in
+  production. The development console mailer prints the reset link.
 - Log user ids, route names, status codes, and request ids.
 - Treat email addresses as PII; do not put them in public dashboards.
 
@@ -98,7 +100,7 @@ Write these down. “Out of scope” is a security decision, not an omission.
 - [ ] Login and reset bodies are generic; login uses a dummy hash on unknown
       emails. Signup status can still reveal an existing email without
       verification; treat that as residual risk.
-- [ ] Login and reset are rate limited.
+- [ ] Login and reset requests are rate limited; signup is not.
 - [ ] All SQL values are bound.
 - [ ] Templates escape user text.
 - [ ] CSP, `nosniff`, `frame-ancestors`, and `Referrer-Policy` are present.

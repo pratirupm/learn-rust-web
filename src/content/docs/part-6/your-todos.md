@@ -122,7 +122,7 @@ to forget; the ownership is part of the write.
 
 ## Never trust an id from the form
 
-The form submits a task id. That id is user input. It is safe only because the
+The URL carries a task id. That id is user input. It is safe only because the
 query includes `user_id`. Do not fetch the row and then compare owners in Rust
 unless the query cannot express the rule; the database is the better place.
 
