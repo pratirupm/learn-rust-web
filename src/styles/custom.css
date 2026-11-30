@@ -160,3 +160,50 @@ samp {
 		align-items: center;
 	}
 }
+
+/* Code focus must meet 3:1 against both code backgrounds. */
+:root {
+	--ec-focusBrd: var(--sl-color-accent-high);
+}
+
+:root[data-theme='dark'] {
+	--ec-focusBrd: #7be0d8;
+}
+
+.expressive-code pre:focus-visible,
+.sl-markdown-content pre:focus-visible {
+	outline: 3px solid var(--ec-focusBrd);
+	outline-offset: 2px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+	summary,
+	.expressive-code button,
+	.sl-anchor-link {
+		min-height: 44px;
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
+
+:root[data-theme='dark'] {
+	--sl-color-gray-2: #c9ccd4;
+	--sl-color-gray-3: #c9ccd4;
+}
+
+:root[data-theme='dark'] .expressive-code .ec-line.console-error .code span {
+	color: #ffc2bd !important;
+}

@@ -32,8 +32,16 @@
 
 		const clear = document.querySelector('.pagefind-ui__search-clear');
 		if (clear) {
-			clear.setAttribute('tabindex', '-1');
-			clear.setAttribute('aria-hidden', 'true');
+			const visible =
+				getComputedStyle(clear).opacity !== '0' &&
+				clear.offsetParent !== null;
+			if (visible) {
+				clear.removeAttribute('tabindex');
+				clear.removeAttribute('aria-hidden');
+			} else {
+				clear.setAttribute('tabindex', '-1');
+				clear.setAttribute('aria-hidden', 'true');
+			}
 		}
 
 		const message = document.querySelector('.pagefind-ui__message');
@@ -66,6 +74,8 @@
 		});
 	};
 
+	let codeIndex = 0;
+
 	const labelCode = () => {
 		document.querySelectorAll('.expressive-code figure.frame').forEach((frame) => {
 			const pre = frame.querySelector('pre');
@@ -74,7 +84,13 @@
 			if (!pre.hasAttribute('aria-label')) {
 				const title = frame.querySelector('.header .title')?.textContent.trim();
 				const terminal = frame.querySelector('.header .sr-only')?.textContent.trim();
-				pre.setAttribute('aria-label', title ? `Code: ${title}` : (terminal ?? 'Code block'));
+				codeIndex += 1;
+				pre.setAttribute(
+					'aria-label',
+					title
+						? `Code: ${title} (${codeIndex})`
+						: `${terminal ?? 'Code block'} (${codeIndex})`,
+				);
 			}
 
 			frame
@@ -107,9 +123,34 @@
 		}
 	};
 
+	const trapDialog = () => {
+		const dialog = document.querySelector('dialog');
+		if (!dialog || dialog.dataset.trapReady === 'true') return;
+		dialog.dataset.trapReady = 'true';
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key !== 'Tab') return;
+			const focusable = [
+				...dialog.querySelectorAll(
+					'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+				),
+			].filter((element) => element.offsetParent !== null);
+			if (focusable.length === 0) return;
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (event.shiftKey && document.activeElement === first) {
+				event.preventDefault();
+				last.focus();
+			} else if (!event.shiftKey && document.activeElement === last) {
+				event.preventDefault();
+				first.focus();
+			}
+		});
+	};
+
 	const setup = () => {
 		setupMenu();
 		setupSidebar();
+		trapDialog();
 		labelSearchDialog();
 		setupTabs();
 		labelCode();
