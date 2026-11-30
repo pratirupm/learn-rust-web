@@ -40,21 +40,21 @@ is documented as a development adapter.
 ```console
 $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
-43 pages checked: 0 error(s), 47 warning(s)
+43 pages checked: 0 error(s), 17 warning(s)
 82 code block(s) checked: 0 problem(s)
 Concept order is clean across 29 pages.
 
 $ bun run stats
-43 pages, 26,697 prose words, 0 outside 500–2,000
+43 pages, 27,135 prose words, 0 outside 500–2,000
 
 $ bun run build
 44 page(s) built
 
 $ bun run links
-All 2,533 internal links resolve.
+All 2,532 internal links resolve.
 ```
 
-The 47 warnings are advisory style checks (a code block followed directly by a
+The 17 warnings are advisory style checks (a code block followed directly by a
 heading or another block, and console blocks without a `$` prompt). They do not
 fail the gate. Twelve moved chapter URLs are emitted as redirects to their new
 slugs, with the `/learn-rust-web` base preserved.
@@ -96,9 +96,9 @@ QA screenshots: `/var/home/pm/Documents/lriod/book-qa/` (`ed2-*.png`,
 
 The first edition deployed successfully through
 `https://pratirupm.github.io/learn-rust-web/` (workflow run `46374911224`:
-verify 2m50s, build 16s, deploy 10s). The second edition deploys from `main`
-through the same workflow, which now runs both reference suites and the
-single-user checkpoints before building.
+verify 2m50s, build 16s, deploy 10s). The second edition deployed from `main` in workflow run `46382144627`
+(verify, build, deploy all green). The workflow runs both reference suites and
+the single-user checkpoints before building.
 
 ## What was not tested
 
