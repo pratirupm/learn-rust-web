@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS todos (
 );
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
-CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_todos_user_id ON todos(user_id);
 "#;
 
@@ -147,6 +147,32 @@ pub async fn delete_expired_sessions(pool: &SqlitePool, now: i64) -> sqlx::Resul
         .execute(pool)
         .await?;
 
+    Ok(())
+}
+
+pub async fn replace_password_reset(
+    pool: &SqlitePool,
+    token_hash: &str,
+    user_id: i64,
+    expires_at: i64,
+    created_at: i64,
+) -> sqlx::Result<()> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("DELETE FROM password_reset_tokens WHERE user_id = ?")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, created_at)
+         VALUES (?, ?, ?, ?)",
+    )
+    .bind(token_hash)
+    .bind(user_id)
+    .bind(expires_at)
+    .bind(created_at)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(())
 }
 

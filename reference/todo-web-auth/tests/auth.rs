@@ -102,6 +102,13 @@ impl Browser {
         .await
     }
 
+    async fn register(&self, email: &str, password: &str) -> Response {
+        let response = self.signup(email, password).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        let csrf = self.csrf("/login").await;
+        self.login(email, password, &csrf).await
+    }
+
     async fn login(&self, email: &str, password: &str, csrf: &str) -> Response {
         self.post_form(
             "/login",
@@ -134,15 +141,25 @@ async fn spawn_app_with_secure(secure_cookies: bool) -> TestApp {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let config = Config {
-        base_url: format!("http://{addr}"),
+        base_url: if secure_cookies {
+            format!("https://{addr}")
+        } else {
+            format!("http://{addr}")
+        },
         secure_cookies,
+        csrf_secret: "test-csrf-secret".to_string(),
     };
     let mail = Arc::new(Mutex::new(Vec::new()));
     let mailer = RecordingMailer { sent: mail.clone() };
     let app = app_with(pool.clone(), config, Arc::new(mailer));
 
     let handle = tokio::spawn(async move {
-        axum::serve(listener, app).await.unwrap();
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap();
     });
 
     TestApp {
@@ -203,14 +220,23 @@ async fn request_reset_link(app: &TestApp, browser: &Browser, email: &str) -> St
 }
 
 #[tokio::test]
-async fn signup_creates_user_and_session_and_redirects() {
+async fn signup_creates_user_and_redirects_to_login() {
     let app = spawn_app().await;
     let browser = app.browser();
 
     let response = browser.signup(" Alice@Example.com ", PASSWORD).await;
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    assert_eq!(location(&response), "/");
+    assert_eq!(location(&response), "/login");
 
+    let sessions: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    assert_eq!(sessions, 0);
+
+    let csrf = browser.csrf("/login").await;
+    let response = browser.login("alice@example.com", PASSWORD, &csrf).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
     let cookie = set_cookie(&response);
     assert!(cookie.contains("session="));
     assert!(cookie.contains("HttpOnly"));
@@ -243,10 +269,8 @@ async fn duplicate_email_is_rejected_generically() {
     );
 
     let response = browser.signup(" DUP@example.com ", PASSWORD).await;
-    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    let body = response.text().await.unwrap();
-    assert!(body.contains("Could not create account with those details."));
-    assert!(!body.to_lowercase().contains("already registered"));
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(location(&response), "/login");
 
     let users: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
         .fetch_one(&app.pool)
@@ -279,7 +303,10 @@ async fn login_failure_is_generic_and_success_creates_a_session() {
     let browser = app.browser();
 
     assert_eq!(
-        browser.signup("login@example.com", PASSWORD).await.status(),
+        browser
+            .register("login@example.com", PASSWORD)
+            .await
+            .status(),
         StatusCode::SEE_OTHER
     );
     assert_eq!(browser.logout().await.status(), StatusCode::SEE_OTHER);
@@ -322,7 +349,7 @@ async fn login_is_rate_limited_after_five_failures() {
 
     assert_eq!(
         browser
-            .signup("limited@example.com", PASSWORD)
+            .register("limited@example.com", PASSWORD)
             .await
             .status(),
         StatusCode::SEE_OTHER
@@ -349,7 +376,7 @@ async fn logout_deletes_the_session_and_clears_the_cookie() {
 
     assert_eq!(
         browser
-            .signup("logout@example.com", PASSWORD)
+            .register("logout@example.com", PASSWORD)
             .await
             .status(),
         StatusCode::SEE_OTHER
@@ -375,7 +402,7 @@ async fn expired_sessions_are_rejected_and_removed() {
 
     assert_eq!(
         browser
-            .signup("expired-session@example.com", PASSWORD)
+            .register("expired-session@example.com", PASSWORD)
             .await
             .status(),
         StatusCode::SEE_OTHER
@@ -420,7 +447,7 @@ async fn users_cannot_modify_another_users_todo() {
     let bob = app.browser();
 
     assert_eq!(
-        alice.signup("alice@example.com", PASSWORD).await.status(),
+        alice.register("alice@example.com", PASSWORD).await.status(),
         StatusCode::SEE_OTHER
     );
     assert_eq!(
@@ -429,7 +456,7 @@ async fn users_cannot_modify_another_users_todo() {
     );
 
     assert_eq!(
-        bob.signup("bob@example.com", PASSWORD).await.status(),
+        bob.register("bob@example.com", PASSWORD).await.status(),
         StatusCode::SEE_OTHER
     );
     assert!(!bob.get_text("/").await.contains("alice secret"));
@@ -488,7 +515,10 @@ async fn csrf_missing_or_invalid_is_forbidden() {
     assert_eq!(invalid_login.status(), StatusCode::FORBIDDEN);
 
     assert_eq!(
-        browser.signup("csrf@example.com", PASSWORD).await.status(),
+        browser
+            .register("csrf@example.com", PASSWORD)
+            .await
+            .status(),
         StatusCode::SEE_OTHER
     );
 
@@ -537,7 +567,10 @@ async fn password_reset_changes_password_and_deletes_sessions() {
     let browser = app.browser();
 
     assert_eq!(
-        browser.signup("reset@example.com", PASSWORD).await.status(),
+        browser
+            .register("reset@example.com", PASSWORD)
+            .await
+            .status(),
         StatusCode::SEE_OTHER
     );
 
@@ -602,7 +635,7 @@ async fn reset_token_is_single_use() {
 
     assert_eq!(
         browser
-            .signup("single@example.com", PASSWORD)
+            .register("single@example.com", PASSWORD)
             .await
             .status(),
         StatusCode::SEE_OTHER
@@ -644,7 +677,7 @@ async fn expired_reset_token_is_rejected() {
 
     assert_eq!(
         browser
-            .signup("expired@example.com", PASSWORD)
+            .register("expired@example.com", PASSWORD)
             .await
             .status(),
         StatusCode::SEE_OTHER
@@ -743,7 +776,7 @@ async fn security_headers_are_present() {
 }
 
 #[tokio::test]
-async fn hsts_is_sent_only_with_secure_cookies() {
+async fn hsts_is_sent_for_an_https_base_url() {
     let app = spawn_app_with_secure(true).await;
     let response = app.browser().get("/health").await;
 
@@ -782,7 +815,7 @@ async fn titles_are_html_escaped() {
     let browser = app.browser();
 
     assert_eq!(
-        browser.signup("xss@example.com", PASSWORD).await.status(),
+        browser.register("xss@example.com", PASSWORD).await.status(),
         StatusCode::SEE_OTHER
     );
     let payload = "<script>alert(1)</script>";
@@ -800,8 +833,8 @@ async fn titles_are_html_escaped() {
 async fn password_hashes_are_argon2id_with_unique_salts() {
     let app = spawn_app().await;
     let browser = app.browser();
-    browser.signup("ada@example.com", PASSWORD).await;
-    browser.signup("bob@example.com", PASSWORD).await;
+    browser.register("ada@example.com", PASSWORD).await;
+    browser.register("bob@example.com", PASSWORD).await;
 
     let hashes: Vec<String> = sqlx::query_scalar("SELECT password_hash FROM users ORDER BY id")
         .fetch_all(&app.pool)
@@ -818,7 +851,7 @@ async fn password_hashes_are_argon2id_with_unique_salts() {
 async fn session_and_reset_tokens_are_stored_hashed() {
     let app = spawn_app().await;
     let browser = app.browser();
-    let response = browser.signup("ada@example.com", PASSWORD).await;
+    let response = browser.register("ada@example.com", PASSWORD).await;
     let cookie = set_cookie(&response);
     let raw_session = cookie
         .split(';')
@@ -848,7 +881,7 @@ async fn session_and_reset_tokens_are_stored_hashed() {
 async fn sql_injection_title_is_stored_as_text() {
     let app = spawn_app().await;
     let browser = app.browser();
-    browser.signup("ada@example.com", PASSWORD).await;
+    browser.register("ada@example.com", PASSWORD).await;
 
     let title = "'; DROP TABLE todos; --";
     let response = browser.add_todo(title).await;
@@ -868,7 +901,7 @@ async fn sql_injection_title_is_stored_as_text() {
 async fn secure_cookies_are_set_when_configured() {
     let app = spawn_app_with_secure(true).await;
     let browser = app.browser();
-    let response = browser.signup("ada@example.com", PASSWORD).await;
+    let response = browser.register("ada@example.com", PASSWORD).await;
 
     let cookies = response
         .headers()
@@ -883,7 +916,7 @@ async fn secure_cookies_are_set_when_configured() {
 async fn login_rotates_the_session() {
     let app = spawn_app().await;
     let browser = app.browser();
-    browser.signup("ada@example.com", PASSWORD).await;
+    browser.register("ada@example.com", PASSWORD).await;
 
     let before: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions")
         .fetch_one(&app.pool)
@@ -918,4 +951,47 @@ async fn empty_csrf_cookie_is_rejected() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn signup_is_rate_limited_by_ip() {
+    let app = spawn_app().await;
+    let browser = app.browser();
+
+    for i in 0..20 {
+        let response = browser
+            .signup(&format!("signup-{i}@example.com"), PASSWORD)
+            .await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    }
+
+    let blocked = browser.signup("blocked@example.com", PASSWORD).await;
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn csrf_token_is_bound_to_the_session() {
+    let app = spawn_app().await;
+    let alice = app.browser();
+    let bob = app.browser();
+    alice.register("alice@example.com", PASSWORD).await;
+    bob.register("bob@example.com", PASSWORD).await;
+
+    let alice_csrf = alice.csrf("/").await;
+    let stolen = bob
+        .post_form(
+            "/todos",
+            &[("title", "stolen token"), ("csrf", alice_csrf.as_str())],
+        )
+        .await;
+    assert_eq!(stolen.status(), StatusCode::FORBIDDEN);
+
+    let bob_csrf = bob.csrf("/").await;
+    let own = bob
+        .post_form(
+            "/todos",
+            &[("title", "own token"), ("csrf", bob_csrf.as_str())],
+        )
+        .await;
+    assert_eq!(own.status(), StatusCode::SEE_OTHER);
 }

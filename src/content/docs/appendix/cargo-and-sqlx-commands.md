@@ -35,6 +35,7 @@ The binary lands in `target/debug/todo-web` or `target/release/todo-web`. The
 | `DATABASE_PATH` | `todos.db` | SQLite file path |
 | `BASE_URL` | `http://127.0.0.1:3000` | Base URL for password-reset links |
 | `SECURE_COOKIES` | `false` | Add `Secure` to session and CSRF cookies |
+| `CSRF_SECRET` | random at startup | HMAC key for CSRF tokens; set a stable value in production |
 | `RUST_LOG` | unset | The book uses `tracing_subscriber`'s default filter |
 
 Example:

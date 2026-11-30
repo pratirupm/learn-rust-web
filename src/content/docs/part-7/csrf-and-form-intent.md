@@ -58,15 +58,17 @@ field:
 <input type="hidden" name="csrf" value="{{ csrf }}">
 ```
 
-The browser sends both on POST. The server compares the form value with the
-cookie using a constant-time check:
+The browser sends both on POST. The token is signed with HMAC-SHA256, and the
+signature covers the current session token hash. The server verifies the
+signature and then compares the two values in constant time:
 
 <!-- verify: auth:src/auth.rs -->
 ```rust
-pub fn check_csrf(headers: &HeaderMap, submitted: &str) -> Result<(), AppError> {
+pub fn check_csrf(headers: &HeaderMap, secret: &str, submitted: &str) -> Result<(), AppError> {
     let cookie = cookie_value(headers, CSRF_COOKIE).ok_or(AppError::Csrf)?;
+    let context = csrf_context(headers);
 
-    if !is_token(&cookie) || !is_token(submitted) {
+    if !valid_csrf(secret, &context, &cookie) || !valid_csrf(secret, &context, submitted) {
         return Err(AppError::Csrf);
     }
 
@@ -79,10 +81,9 @@ pub fn check_csrf(headers: &HeaderMap, submitted: &str) -> Result<(), AppError> 
 ```
 
 :::caution
-Double-submit is a baseline, not a complete defense. The token is not tied to
-the session, and a sibling subdomain can set a matching cookie. If subdomains
-are not trusted, use a session-bound synchronizer token and `__Host-` cookie
-names in production.
+The signature is only as strong as `CSRF_SECRET`. Keep it out of Git, give it a
+stable value in production, and rotate it deliberately. Use `__Host-` cookie
+names when the deployment has untrusted sibling subdomains.
 :::
 
 `constant_time_eq` wraps `subtle`'s `ct_eq`; `is_token` rejects malformed values. A normal `==` returns early on the first

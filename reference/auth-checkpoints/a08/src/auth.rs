@@ -9,6 +9,7 @@ use axum::http::header::COOKIE;
 use axum::http::request::Parts;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -153,16 +154,46 @@ pub fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
     None
 }
 
-pub fn csrf_token(headers: &HeaderMap) -> String {
-    cookie_value(headers, CSRF_COOKIE)
-        .filter(|token| is_token(token))
-        .unwrap_or_else(random_token)
+fn csrf_context(headers: &HeaderMap) -> String {
+    cookie_value(headers, SESSION_COOKIE)
+        .map(|token| hash_token(&token))
+        .unwrap_or_default()
 }
 
-pub fn check_csrf(headers: &HeaderMap, submitted: &str) -> Result<(), AppError> {
-    let cookie = cookie_value(headers, CSRF_COOKIE).ok_or(AppError::Csrf)?;
+fn sign_csrf(secret: &str, context: &str, token: &str) -> String {
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC accepts keys of any length");
+    mac.update(context.as_bytes());
+    mac.update(b":");
+    mac.update(token.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
 
-    if !is_token(&cookie) || !is_token(submitted) {
+fn valid_csrf(secret: &str, context: &str, value: &str) -> bool {
+    let Some((token, signature)) = value.split_once('.') else {
+        return false;
+    };
+    is_token(token) && constant_time_eq(signature, &sign_csrf(secret, context, token))
+}
+
+pub fn csrf_token(headers: &HeaderMap, secret: &str) -> String {
+    let context = csrf_context(headers);
+    if let Some(value) = cookie_value(headers, CSRF_COOKIE)
+        && valid_csrf(secret, &context, &value)
+    {
+        return value;
+    }
+
+    let token = random_token();
+    let signature = sign_csrf(secret, &context, &token);
+    format!("{token}.{signature}")
+}
+
+pub fn check_csrf(headers: &HeaderMap, secret: &str, submitted: &str) -> Result<(), AppError> {
+    let cookie = cookie_value(headers, CSRF_COOKIE).ok_or(AppError::Csrf)?;
+    let context = csrf_context(headers);
+
+    if !valid_csrf(secret, &context, &cookie) || !valid_csrf(secret, &context, submitted) {
         return Err(AppError::Csrf);
     }
 
@@ -250,11 +281,11 @@ mod tests {
 
     #[test]
     fn empty_csrf_values_are_rejected() {
-        assert!(check_csrf(&HeaderMap::new(), "").is_err());
+        assert!(check_csrf(&HeaderMap::new(), "secret", "").is_err());
 
         let mut headers = HeaderMap::new();
         headers.insert(COOKIE, "csrf=".parse().unwrap());
-        assert!(check_csrf(&headers, "").is_err());
+        assert!(check_csrf(&headers, "secret", "").is_err());
     }
 
     #[test]

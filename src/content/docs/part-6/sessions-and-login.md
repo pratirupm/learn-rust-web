@@ -35,7 +35,7 @@ Write the tests:
 #[tokio::test]
 async fn login_sets_a_hardened_cookie() {
     let app = test_app().await;
-    signup(&app, "ada@example.com", "correct horse battery staple").await;
+    register(&app, "ada@example.com", "correct horse battery staple").await;
     logout(&app).await;
 
     let response = login(&app, "ada@example.com", "correct horse battery staple").await;
@@ -112,10 +112,11 @@ The production flag is configuration, not a code change.
 ```rust
 async fn login(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<LoginForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let LoginForm {
         csrf,
         email: input_email,
@@ -124,7 +125,7 @@ async fn login(
 
     let email =
         auth::normalize_email(&input_email).unwrap_or_else(|| input_email.trim().to_lowercase());
-    let key = email.to_lowercase();
+    let key = format!("login:{}:{email}", addr.ip());
     if state.limiter.is_limited(&key) {
         return Err(AppError::RateLimited);
     }

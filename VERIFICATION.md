@@ -26,7 +26,7 @@ Authenticated (`reference/todo-web-auth/`):
 $ cargo fmt --check
 $ cargo clippy --all-targets -- -D warnings
 $ cargo test
-12 unit + 25 auth/security = 37 passed
+12 unit + 27 auth/security = 39 passed
 ```
 
 The auth suite covers signup, duplicate email, weak passwords, login, logout,
@@ -42,21 +42,21 @@ release builds do not log the link.
 ```console
 $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
-44 pages checked: 0 error(s), 25 warning(s)
+45 pages checked: 0 error(s), 27 warning(s)
 99 code block(s) checked: 0 problem(s)
 Concept scan (curated terms, allowlisted previews) is clean across 29 pages
 
 $ bun run stats
-44 pages, 29,139 prose words, 0 outside 500–2,000
+45 pages, 29,388 prose words, 0 outside 500–2,000
 
 $ bun run build
-45 page(s) built
+46 page(s) built
 
 $ bun run links
-All 2,655 internal links resolve.
+All 2,760 internal links resolve.
 ```
 
-The 25 warnings are advisory style checks: code blocks followed directly by a
+The 27 warnings are advisory style checks: code blocks followed directly by a
 heading or another block, and a few long code blocks. They do not fail the
 gate. `bun run check` now also runs `stats --strict`.
 
@@ -69,7 +69,7 @@ previous checkpoint and passes on its own:
 |---|---|---|
 | Single-user app | `00…12` | 01–09 and 11 fail on the previous; 10 is the e2e-harness step |
 | First Rust | `f00…f09` | f01–f09 fail on the previous |
-| Accounts and security | `a00…a08` | a01–a07 fail on the previous; a08 is the 37-test app |
+| Accounts and security | `a00…a08` | a01–a07 fail on the previous; a08 is the 39-test app |
 
 The probe files keep an unsubstituted `__CRATE__` placeholder; the runner
 substitutes the **previous** crate’s library name before compiling. A compile
@@ -82,7 +82,7 @@ f09: ok — 1 test(s) passed
 
 a07: ok — 1 test(s) passed
   new test on a06: failed as expected
-a08: ok — 37 test(s) passed
+a08: ok — 39 test(s) passed
   note: a08 is the full authenticated app; no prior-step probe.
 
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
@@ -123,18 +123,20 @@ Visual QA with Playwright at 1440×900 and 390×844:
 
 ## Known residual risks
 
-- Signup still returns `303` for a new email and `422` for a duplicate, even with
-  a generic message; without email verification this is a membership oracle.
-- Rate limiting is per-process, keyed by email, and has no IP bucket.
-- CSRF uses double-submit; it is not bound to the session. The book documents
-  this and recommends a session-bound token and `__Host-` cookies when
+- Signup returns the same `303 /login` for a new and a duplicate email and does
+  not create a session. Login success still distinguishes an account, which is
+  expected.
+- Rate limiting is per-process and keyed by client IP plus email; a multi-process
+  deployment needs a shared store.
+- CSRF uses signed double-submit bound to the session hash; production must set
+  a stable `CSRF_SECRET` and should use `__Host-` cookies where sibling
   subdomains are untrusted.
-- HSTS is tied to `SECURE_COOKIES`, not inspected HTTPS; production must
-  terminate TLS.
-- The auth test excerpts in the book are abbreviated; the full harness is
-  `reference/todo-web-auth/tests/auth.rs`.
-- The 404 page has a self-referential canonical and no `noindex`; social cards
-  declare a large image without one.
+- HSTS is sent when `BASE_URL` is HTTPS; production must terminate TLS and not
+  rely on proxy headers.
+- The concept scan is a curated term list with allowlisted previews, not a full
+  semantic audit of every Rust concept.
+- Foundation/auth checkpoint probes often prove API absence with a compile
+  failure; they are not assertion-level regressions for every step.
 - Not tested: real email delivery, email verification, 2FA, OAuth, roles, or a
   professional security audit.
 

@@ -27,6 +27,17 @@ impl RateLimiter {
         recent.push(Instant::now());
     }
 
+    /// Atomically check and record one attempt.
+    pub fn check_and_record(&self, key: &str, max: usize) -> bool {
+        let mut attempts = self.lock();
+        let recent = self.recent_attempts(&mut attempts, key);
+        if recent.len() >= max {
+            return false;
+        }
+        recent.push(Instant::now());
+        true
+    }
+
     fn recent_attempts<'a>(
         &self,
         attempts: &'a mut HashMap<String, Vec<Instant>>,

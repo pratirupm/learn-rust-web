@@ -79,7 +79,7 @@ async fn security_headers(State(state): State<AppState>, request: Request, next:
         HeaderValue::from_static(PERMISSIONS_POLICY),
     );
 
-    if state.config.secure_cookies {
+    if state.config.base_url.starts_with("https://") {
         headers.insert(
             header::STRICT_TRANSPORT_SECURITY,
             HeaderValue::from_static("max-age=31536000; includeSubDomains"),
@@ -124,9 +124,9 @@ for modern browsers. `Referrer-Policy` keeps reset tokens out of the `Referer`
 header when a user follows an external link. `Permissions-Policy` turns off
 features the app does not use.
 
-HSTS is sent when `SECURE_COOKIES` is on. Production must terminate TLS; browsers
-ignore HSTS received over plain HTTP, and the app does not try to infer the
-scheme from proxy headers.
+HSTS is sent when `BASE_URL` starts with `https://`. Production must terminate
+TLS; browsers ignore HSTS received over plain HTTP, and the app does not infer
+the scheme from proxy headers.
 
 ## Rate limits
 

@@ -25,9 +25,9 @@ query, not a check someone might forget.
 
 :::note
 The test excerpts in Part 6 are abbreviated to the assertion under discussion.
-The full harness lives in `reference/todo-web-auth/tests/auth.rs`: `spawn_app`,
-`Browser::signup`, `Browser::login`, `Browser::add_todo`, and `RecordingMailer`.
-When a snippet calls a helper directly, treat it as shorthand for that harness.
+The full harness lives in [Auth test harness](/learn-rust-web/appendix/auth-test-harness/)
+and in `reference/todo-web-auth/tests/auth.rs`. When a snippet calls a helper
+directly, treat it as shorthand for that harness.
 :::
 
 ## The behavior
@@ -172,16 +172,16 @@ The form has three fields: email, password, and a CSRF token. The handler:
 3. checks the password policy,
 4. hashes the password,
 5. inserts the user,
-6. creates a session and redirects to `/`.
+6. redirects to `/login` without creating a session.
 
-Creating the session and redirecting arrive in the next chapters. For this step, the test can
-assert the user row and the redirect. The session is the next behavior.
+Session creation arrives in the next chapters; signup only redirects to the
+login form. For this step, the test asserts the user row and the redirect. The session is the next behavior.
 
 If the insert fails because the email exists, render the form again with the
 same generic message. Do not say “that email is registered.” The message is
 generic, but a new email gets a `303` and a duplicate gets a `422`; a determined
 attacker can still probe. Without email verification, treat that as residual
-risk and rate limit signup.
+risk and rate limit signup by client IP.
 
 ## If something went wrong
 

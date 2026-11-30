@@ -25,8 +25,10 @@ row is written.
 
 ## The behavior
 
-A valid signup hashes the password and redirects. A password under twelve
-characters is rejected with a `422`, and the user row is not created.
+A valid signup hashes the password and redirects to `/login` without creating a
+session. A password under twelve characters is rejected with a `422`, and the
+user row is not created. A duplicate email gets the same redirect as a new one;
+the user signs in explicitly.
 
 Write the tests:
 
@@ -134,10 +136,11 @@ every account.
 ```rust
 async fn signup(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<SignupForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let SignupForm {
         csrf,
         email: input_email,
@@ -152,17 +155,24 @@ async fn signup(
         return signup_error(&state, &input_email, &csrf, &message);
     }
 
+    if !state
+        .limiter
+        .check_and_record(&format!("signup:{}", addr.ip()), 20)
+    {
+        return Err(AppError::RateLimited);
+    }
+
     let password_hash = auth::hash_password(password).await?;
     let now = auth::now_unix();
-    let user_id = match db::create_user(&state.pool, &email, &password_hash, now).await {
-        Ok(user_id) => user_id,
-        Err(error) if is_unique_violation(&error) => {
-            return signup_error(&state, &input_email, &csrf, GENERIC_SIGNUP_ERROR);
-        }
+    match db::create_user(&state.pool, &email, &password_hash, now).await {
+        Ok(_) => {}
+        Err(error) if is_unique_violation(&error) => {}
         Err(error) => return Err(error.into()),
-    };
+    }
 
-    start_session(&state, user_id).await
+    // The same response for a new and an existing email. Signup does not
+    // create a session; the user signs in explicitly.
+    Ok(redirect("/login"))
 }
 ```
 

@@ -16,26 +16,29 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
-
-<CardGrid>
-	<Card title="Rust from zero" icon="pencil">
-		Ownership, borrowing, structs, enums, traits, errors, and async — taught
-		for someone who already programs in another language.
-	</Card>
-	<Card title="A real web app" icon="laptop">
-		Forms, redirects, validation, SQLite, HTML templates, and a server that
-		keeps running. No JavaScript, no frontend framework.
-	</Card>
-	<Card title="Accounts and security" icon="approve-check">
-		Signup, login, sessions, password reset, CSRF, per-user authorization,
-		security headers, and the tests that prove each one.
-	</Card>
-	<Card title="Evidence, not vibes" icon="rocket">
-		Every behavior starts as a failing test. Every chapter ends with a
-		working state, and every `verify:`-marked code quote is checked against the app.
-	</Card>
-</CardGrid>
+<section class="home-cards" aria-label="What the book covers">
+	<article aria-labelledby="card-rust">
+		<h2 id="card-rust">Rust from zero</h2>
+		<p>Ownership, borrowing, structs, enums, traits, errors, and async — taught
+		for someone who already programs in another language.</p>
+	</article>
+	<article aria-labelledby="card-web">
+		<h2 id="card-web">A real web app</h2>
+		<p>Forms, redirects, validation, SQLite, HTML templates, and a server that
+		keeps running. No JavaScript, no frontend framework.</p>
+	</article>
+	<article aria-labelledby="card-auth">
+		<h2 id="card-auth">Accounts and security</h2>
+		<p>Signup, login, sessions, password reset, CSRF, per-user authorization,
+		security headers, and the tests that prove each one.</p>
+	</article>
+	<article aria-labelledby="card-evidence">
+		<h2 id="card-evidence">Evidence, not vibes</h2>
+		<p>Every behavior starts as a failing test. Every chapter ends with a
+		working state, and every <code>verify:</code>-marked code quote is checked
+		against the app.</p>
+	</article>
+</section>
 
 ## The path
 

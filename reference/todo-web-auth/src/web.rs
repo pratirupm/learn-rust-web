@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use askama::Template;
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{ConnectInfo, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Redirect, Response};
@@ -9,6 +9,7 @@ use axum::routing::{get, post};
 use axum::{Form, Router};
 use serde::Deserialize;
 use sqlx::SqlitePool;
+use std::net::SocketAddr;
 use tower_http::services::ServeDir;
 
 use crate::auth::{self, CurrentUser};
@@ -18,7 +19,6 @@ use crate::error::{AppError, html};
 use crate::mailer::{ConsoleMailer, Mailer};
 use crate::rate_limit::RateLimiter;
 
-const GENERIC_SIGNUP_ERROR: &str = "Could not create account with those details.";
 const GENERIC_LOGIN_ERROR: &str = "Invalid email or password.";
 const GENERIC_RESET_MESSAGE: &str = "If that email exists, a reset link has been generated.";
 const INVALID_RESET_MESSAGE: &str = "This reset link is invalid or has expired.";
@@ -34,6 +34,7 @@ const STATIC_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/static");
 pub struct Config {
     pub base_url: String,
     pub secure_cookies: bool,
+    pub csrf_secret: String,
 }
 
 impl Default for Config {
@@ -41,6 +42,7 @@ impl Default for Config {
         Self {
             base_url: "http://127.0.0.1:3000".to_string(),
             secure_cookies: false,
+            csrf_secret: auth::random_token(),
         }
     }
 }
@@ -209,7 +211,7 @@ async fn index(
     Query(query): Query<IndexQuery>,
 ) -> Result<Response, AppError> {
     let filter = query.filter.unwrap_or_default();
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let page = index_page(
         &state.pool,
         &user,
@@ -252,7 +254,7 @@ async fn create(
     headers: HeaderMap,
     Form(form): Form<TodoForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let TodoForm { csrf, title } = form;
 
     match domain::validate_title(&title) {
@@ -279,7 +281,7 @@ async fn toggle(
     Path(id): Path<i64>,
     Form(form): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
 
     if db::toggle(&state.pool, user.id, id).await? {
         Ok(redirect("/"))
@@ -295,7 +297,7 @@ async fn delete(
     Path(id): Path<i64>,
     Form(form): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
 
     if db::delete(&state.pool, user.id, id).await? {
         Ok(redirect("/"))
@@ -314,7 +316,7 @@ async fn edit_form(
         .await?
         .ok_or(AppError::NotFound)?;
     let draft = todo.title.clone();
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let page = EditPage {
         todo,
         error: String::new(),
@@ -333,7 +335,7 @@ async fn update(
     Path(id): Path<i64>,
     Form(form): Form<TodoForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let TodoForm { csrf, title } = form;
     let todo = db::get(&state.pool, user.id, id)
         .await?
@@ -369,7 +371,7 @@ async fn signup_form(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let page = SignupPage {
         email: String::new(),
         error: String::new(),
@@ -382,10 +384,11 @@ async fn signup_form(
 
 async fn signup(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<SignupForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let SignupForm {
         csrf,
         email: input_email,
@@ -400,24 +403,31 @@ async fn signup(
         return signup_error(&state, &input_email, &csrf, &message);
     }
 
+    if !state
+        .limiter
+        .check_and_record(&format!("signup:{}", addr.ip()), 20)
+    {
+        return Err(AppError::RateLimited);
+    }
+
     let password_hash = auth::hash_password(password).await?;
     let now = auth::now_unix();
-    let user_id = match db::create_user(&state.pool, &email, &password_hash, now).await {
-        Ok(user_id) => user_id,
-        Err(error) if is_unique_violation(&error) => {
-            return signup_error(&state, &input_email, &csrf, GENERIC_SIGNUP_ERROR);
-        }
+    match db::create_user(&state.pool, &email, &password_hash, now).await {
+        Ok(_) => {}
+        Err(error) if is_unique_violation(&error) => {}
         Err(error) => return Err(error.into()),
-    };
+    }
 
-    start_session(&state, user_id).await
+    // The same response for a new and an existing email. Signup does not
+    // create a session; the user signs in explicitly.
+    Ok(redirect("/login"))
 }
 
 async fn login_form(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let page = LoginPage {
         email: String::new(),
         error: String::new(),
@@ -430,10 +440,11 @@ async fn login_form(
 
 async fn login(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<LoginForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let LoginForm {
         csrf,
         email: input_email,
@@ -442,7 +453,7 @@ async fn login(
 
     let email =
         auth::normalize_email(&input_email).unwrap_or_else(|| input_email.trim().to_lowercase());
-    let key = email.to_lowercase();
+    let key = format!("login:{}:{email}", addr.ip());
     if state.limiter.is_limited(&key) {
         return Err(AppError::RateLimited);
     }
@@ -479,7 +490,7 @@ async fn logout(
     headers: HeaderMap,
     Form(form): Form<CsrfForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
 
     if let Some(token) = auth::cookie_value(&headers, auth::SESSION_COOKIE) {
         db::delete_session(&state.pool, &auth::hash_token(&token)).await?;
@@ -495,7 +506,7 @@ async fn forgot_form(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let page = ForgotPage {
         email: String::new(),
         message: String::new(),
@@ -508,17 +519,17 @@ async fn forgot_form(
 
 async fn forgot(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<ForgotForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let ForgotForm { csrf, email } = form;
 
-    let key = email.trim().to_lowercase();
-    if state.limiter.is_limited(&key) {
+    let key = format!("forgot:{}:{}", addr.ip(), email.trim().to_lowercase());
+    if !state.limiter.check_and_record(&key, 5) {
         return Err(AppError::RateLimited);
     }
-    state.limiter.record(&key);
 
     if let Some(email) = auth::normalize_email(&email)
         && let Some(user) = db::user_by_email(&state.pool, &email).await?
@@ -537,11 +548,9 @@ async fn forgot(
 }
 
 async fn send_reset_link(state: &AppState, user_id: i64, email: &str) -> Result<(), AppError> {
-    db::delete_password_resets(&state.pool, user_id).await?;
-
     let token = auth::random_token();
     let now = auth::now_unix();
-    db::create_password_reset(
+    db::replace_password_reset(
         &state.pool,
         &auth::hash_token(&token),
         user_id,
@@ -567,7 +576,7 @@ async fn reset_form(
     headers: HeaderMap,
     Path(token): Path<String>,
 ) -> Result<Response, AppError> {
-    let csrf = auth::csrf_token(&headers);
+    let csrf = auth::csrf_token(&headers, &state.config.csrf_secret);
     let now = auth::now_unix();
     let token_hash = auth::hash_token(&token);
     let valid = db::reset_user(&state.pool, &token_hash, now)
@@ -591,11 +600,18 @@ async fn reset_form(
 
 async fn reset(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Path(token): Path<String>,
     Form(form): Form<ResetForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
+    if !state
+        .limiter
+        .check_and_record(&format!("reset:{}", addr.ip()), 10)
+    {
+        return Err(AppError::RateLimited);
+    }
     let ResetForm { csrf, password } = form;
 
     let now = auth::now_unix();
@@ -764,7 +780,7 @@ async fn security_headers(State(state): State<AppState>, request: Request, next:
         HeaderValue::from_static(PERMISSIONS_POLICY),
     );
 
-    if state.config.secure_cookies {
+    if state.config.base_url.starts_with("https://") {
         headers.insert(
             header::STRICT_TRANSPORT_SECURITY,
             HeaderValue::from_static("max-age=31536000; includeSubDomains"),

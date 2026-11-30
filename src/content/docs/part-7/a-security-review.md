@@ -27,9 +27,9 @@ It does not make the app audited. It makes the assumptions visible.
 | Passwords | database leak | Argon2id, no plaintext | hash prefix test |
 | Sessions | cookie theft | hashed tokens, `HttpOnly`, rotation | cookie-header test |
 | Tasks | IDOR | `user_id` in every query | two-user test |
-| Forms | CSRF | token on every POST | missing-token `403` |
+| Forms | CSRF | signed token bound to the session | missing/forged-token `403` |
 | Login | guessing | rate limit, generic errors | five-failure `429` |
-| Signup | enumeration | generic message; no limiter yet | residual risk |
+| Signup | enumeration | same redirect/status; no session | two-signup response test |
 | Reset | account takeover | single-use hashed token, expiry, session deletion | reuse/expiry test |
 | Browser | XSS/clickjacking | escaping, CSP, `frame-ancestors` | escaped-title/header test |
 | Database | SQL injection | bound values only | quote-in-title test |
@@ -44,7 +44,7 @@ manual review whose failure would be obvious:
 $ cargo test
 running 12 tests
 ...
-running 25 tests
+running 27 tests
 ...
 ```
 
@@ -100,7 +100,8 @@ Write these down. “Out of scope” is a security decision, not an omission.
 - [ ] Login and reset bodies are generic; login uses a dummy hash on unknown
       emails. Signup status can still reveal an existing email without
       verification; treat that as residual risk.
-- [ ] Login and reset requests are rate limited; signup is not.
+- [ ] Login, signup, forgot-password, and reset submissions are rate limited
+      by client IP; production uses a shared store.
 - [ ] All SQL values are bound.
 - [ ] Templates escape user text.
 - [ ] CSP, `nosniff`, `frame-ancestors`, and `Referrer-Policy` are present.

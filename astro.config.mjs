@@ -47,6 +47,22 @@ export default defineConfig({
 					attrs: { src: `${base}/a11y.js`, defer: true },
 				},
 				{
+					tag: 'meta',
+					attrs: { property: 'og:image', content: `${base}/og.png` },
+				},
+				{
+					tag: 'meta',
+					attrs: { property: 'og:image:width', content: '1200' },
+				},
+				{
+					tag: 'meta',
+					attrs: { property: 'og:image:height', content: '630' },
+				},
+				{
+					tag: 'meta',
+					attrs: { name: 'twitter:image', content: `${base}/og.png` },
+				},
+				{
 					tag: 'link',
 					attrs: {
 						rel: 'preload',
@@ -153,6 +169,7 @@ export default defineConfig({
 						{ label: 'Compiler errors', slug: 'appendix/compiler-errors' },
 						{ label: 'HTTP status codes', slug: 'appendix/http-status-codes' },
 						{ label: 'Glossary', slug: 'appendix/glossary' },
+						{ label: 'Auth test harness', slug: 'appendix/auth-test-harness' },
 						{ label: 'The finished app', slug: 'appendix/finished-app' },
 						{ label: 'Where next', slug: 'appendix/where-next' },
 					],

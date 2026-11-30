@@ -75,17 +75,17 @@ same trait with an email provider.
 ```rust
 async fn forgot(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Form(form): Form<ForgotForm>,
 ) -> Result<Response, AppError> {
-    auth::check_csrf(&headers, &form.csrf)?;
+    auth::check_csrf(&headers, &state.config.csrf_secret, &form.csrf)?;
     let ForgotForm { csrf, email } = form;
 
-    let key = email.trim().to_lowercase();
-    if state.limiter.is_limited(&key) {
+    let key = format!("forgot:{}:{}", addr.ip(), email.trim().to_lowercase());
+    if !state.limiter.check_and_record(&key, 5) {
         return Err(AppError::RateLimited);
     }
-    state.limiter.record(&key);
 
     if let Some(email) = auth::normalize_email(&email)
         && let Some(user) = db::user_by_email(&state.pool, &email).await?
@@ -106,9 +106,8 @@ async fn forgot(
 
 The body and status do not depend on whether the user exists. The known-email
 path does more work to create and deliver the token, so timing can still differ;
-production should queue delivery if that matters. The token is deleted before the new one is created, so normally only the newest
-link works. Two concurrent requests can interleave; production wraps the
-delete-and-create in one transaction or adds a unique user constraint.
+production should queue delivery if that matters. The token is replaced inside one transaction, and the schema allows one reset
+row per user, so only the newest link works.
 
 `config.base_url` comes from configuration, not the request's `Host` header. A
 forged `Host` would otherwise put an attacker's domain in the email.
@@ -118,11 +117,9 @@ The generic handler delegates the token and link to one helper:
 <!-- verify: auth:src/web.rs -->
 ```rust title="src/web.rs"
 async fn send_reset_link(state: &AppState, user_id: i64, email: &str) -> Result<(), AppError> {
-    db::delete_password_resets(&state.pool, user_id).await?;
-
     let token = auth::random_token();
     let now = auth::now_unix();
-    db::create_password_reset(
+    db::replace_password_reset(
         &state.pool,
         &auth::hash_token(&token),
         user_id,
@@ -160,8 +157,8 @@ must not leave that session alive.
 - Tokens are random, hashed at rest, single-use, and expire on a short timer.
 - The reset page sends `Cache-Control: no-store` and `Referrer-Policy:
   no-referrer`.
-- Rate limit reset requests by email. Add an IP or gateway limit in production;
-  the app is single-process and keys by email.
+- Rate limit reset requests by client IP and email. The app is single-process and
+  in memory; a multi-process deployment needs a shared store.
 - CSRF token on the request and reset forms.
 - Never log the raw token in production. The console mailer is development-only.
 - After a reset, delete all sessions.
@@ -173,7 +170,7 @@ must not leave that session alive.
 #[tokio::test]
 async fn reset_changes_the_password_and_kills_sessions() {
     let app = test_app_with_mailer().await;
-    signup(&app, "ada@example.com", "correct horse battery staple").await;
+    register(&app, "ada@example.com", "correct horse battery staple").await;
 
     forgot(&app, "ada@example.com").await;
     let link = app.mailer.last_link();

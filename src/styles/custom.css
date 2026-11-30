@@ -207,3 +207,34 @@ samp {
 :root[data-theme='dark'] .expressive-code .ec-line.console-error .code span {
 	color: #ffc2bd !important;
 }
+
+/* Landing cards: real headings, one accent, no pastel icon tiles. */
+.home-cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	margin: 2rem 0;
+}
+
+.home-cards article {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	padding: 1.25rem 1.4rem;
+	background: var(--sl-color-bg-nav);
+}
+
+.home-cards h2 {
+	font-size: var(--sl-text-lg);
+	margin: 0 0 0.5rem;
+}
+
+.home-cards p {
+	margin: 0;
+	font-size: var(--sl-text-sm);
+}
+
+@media (max-width: 640px) {
+	.home-cards {
+		grid-template-columns: 1fr;
+	}
+}

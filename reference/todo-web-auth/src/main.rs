@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use todo_web_auth::{Config, ConsoleMailer, app_with};
+use todo_web_auth::{ConsoleMailer, app_with};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -14,16 +14,21 @@ async fn main() -> anyhow::Result<()> {
         .and_then(|value| value.parse::<u16>().ok())
         .unwrap_or(3000);
     let database_path = std::env::var("DATABASE_PATH").unwrap_or_else(|_| "todos.db".to_string());
-    let base_url = std::env::var("BASE_URL").unwrap_or_else(|_| format!("http://127.0.0.1:{port}"));
+    let base_url =
+        std::env::var("BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string());
     let secure_cookies = std::env::var("SECURE_COOKIES")
         .ok()
-        .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true"));
+        .map(|value| value == "true" || value == "1")
+        .unwrap_or_else(|| base_url.starts_with("https://"));
+    let csrf_secret =
+        std::env::var("CSRF_SECRET").unwrap_or_else(|_| todo_web_auth::auth::random_token());
+    let config = todo_web_auth::Config {
+        base_url: base_url.trim_end_matches('/').to_string(),
+        secure_cookies,
+        csrf_secret,
+    };
 
     let pool = todo_web_auth::db::init(Path::new(&database_path)).await?;
-    let config = Config {
-        base_url,
-        secure_cookies,
-    };
 
     // Reset tokens travel in request paths, so this app does not log request URIs.
     let app = app_with(pool, config, Arc::new(ConsoleMailer));
@@ -36,9 +41,12 @@ async fn main() -> anyhow::Result<()> {
             .await
             .expect("failed to install Ctrl+C handler");
     };
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown)
-        .await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown)
+    .await?;
 
     Ok(())
 }
