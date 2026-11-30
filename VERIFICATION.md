@@ -88,7 +88,7 @@ a08: ok — 39 test(s) passed
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
-That is 26 prior-step probes, plus the 28-test single-user app and the 37-test
+That is 26 prior-step probes, plus the 28-test single-user app and the 39-test
 auth app at their ship checkpoints. The checkpoint crates are small behavior
 snapshots, not byte-for-byte historical copies of every file; the final apps
 remain the source of truth for quoted code.
