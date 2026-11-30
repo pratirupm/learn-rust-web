@@ -72,21 +72,27 @@ previous checkpoint and passes on its own:
 | Accounts and security | `a00…a08` | a01–a07 fail on the previous; a08 is the 39-test app |
 
 The probe files keep an unsubstituted `__CRATE__` placeholder; the runner
-substitutes the **previous** crate’s library name before compiling. A compile
-or linker infrastructure failure is reported as a failure of the proof, not as
-“failed as expected.” The final run:
+substitutes the **previous** crate’s library name before compiling. It rejects a
+probe that fails on a missing external crate or on a compiler error that is not
+a missing API; the previous checkpoints carry the next probe’s test-only
+dependencies. The final run:
 
 ```console
+09: ok — 10 test(s) passed
+  new test on 08: failed as expected (runtime assertion failed)
 f09: ok — 1 test(s) passed
-  new test on f08: failed as expected
+  new test on f08: failed as expected (missing API (E0425))
 
 a07: ok — 1 test(s) passed
-  new test on a06: failed as expected
+  new test on a06: failed as expected (missing API (E0433))
 a08: ok — 39 test(s) passed
   note: a08 is the full authenticated app; no prior-step probe.
 
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
+
+Single-user steps 05–09 and 11 fail on runtime assertions; steps 01–04 and the
+foundation/auth sequences fail on the intended missing API.
 
 That is 26 prior-step probes, plus the 28-test single-user app and the 39-test
 auth app at their ship checkpoints. The checkpoint crates are small behavior
@@ -136,8 +142,11 @@ Visual QA with Playwright at 1440×900 and 390×844:
 - The concept scan is a curated term list. It checks every occurrence in the
   nine Part 1 pages and uses no page-wide allowlists, but it is not a full
   semantic audit of every Rust concept.
-- Foundation/auth checkpoint probes often prove API absence with a compile
-  failure; they are not assertion-level regressions for every step.
+- Checkpoint probes are test-first: foundation/auth steps and single-user steps
+  01–04 fail because the previous checkpoint lacks the new API, while
+  single-user HTTP steps 05–09 and 11 fail on runtime assertions. The runner
+  rejects missing external crates and unrelated compiler errors, but it does
+  not add stubs that would make every probe assertion-level.
 - Not tested: real email delivery, email verification, 2FA, OAuth, roles, or a
   professional security audit.
 

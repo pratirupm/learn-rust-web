@@ -10,4 +10,6 @@ name = "todo_web"
 
 
 [dev-dependencies]
-
+tokio = { version = "1.54.1", features = ["full"] }
+tempfile = "3.27.0"
+sqlx = { version = "0.9.1", features = ["runtime-tokio", "sqlite", "macros"] }

@@ -49,6 +49,48 @@ async function libName(dir: string): Promise<string> {
 	return /\[lib\]\s*name = "([^"]+)"/.exec(manifest)?.[1] ?? '';
 }
 
+type ProbeVerdict = { failed: boolean; reason: string };
+
+/**
+ * A probe must fail because the previous checkpoint lacks the API under test.
+ * A missing external crate, a syntax error, or a linker failure proves nothing.
+ */
+function probeVerdict(output: string, crateName: string, source: string): ProbeVerdict {
+	const local = new Set([crateName, 'std', 'core', 'alloc', 'crate', 'self', 'super']);
+	const external = [
+		...output.matchAll(
+			/(?:cannot find module or crate|unresolved import|use of undeclared crate or module) [`']([A-Za-z_][A-Za-z0-9_]*)/g,
+		),
+	]
+		.map((match) => match[1] ?? '')
+		.filter((name) => name.length > 0 && !local.has(name));
+
+	if (external.length > 0) {
+		return {
+			failed: false,
+			reason: `missing external crate(s): ${[...new Set(external)].join(', ')}`,
+		};
+	}
+
+	if (/test result: FAILED/.test(output)) {
+		return { failed: true, reason: 'runtime assertion failed' };
+	}
+
+	const code = /error\[(E0412|E0425|E0432|E0433|E0599|E0609|E0616|E0603)\]/.exec(
+		output,
+	)?.[1];
+	if (code && output.includes(crateName)) {
+		return { failed: true, reason: `missing API (${code})` };
+	}
+
+	const method = /no method named `([^`]+)`/.exec(output)?.[1];
+	if (method && source.includes(method)) {
+		return { failed: true, reason: `missing method ${method}` };
+	}
+
+	return { failed: false, reason: 'no intended missing-symbol diagnostic' };
+}
+
 function lastLines(output: string, count: number): string {
 	return output
 		.split(/\r?\n/)
@@ -114,42 +156,56 @@ for (const sequence of sequences) {
 		}
 
 		const previous = sequence.labels[index - 1] ?? '';
-		const probe = join(sequence.dir, previous, 'tests/prior_probe.rs');
-		await mkdir(join(sequence.dir, previous, 'tests'), { recursive: true });
+		const previousDir = join(sequence.dir, previous);
+		const probe = join(previousDir, 'tests/prior_probe.rs');
+		await mkdir(join(previousDir, 'tests'), { recursive: true });
 		await copyFile(sequence.testFile(label), probe);
+		let crateName = await libName(previousDir);
+		let probeSource = await readFile(probe, 'utf8');
 		if (sequence.template) {
-			const content = await readFile(probe, 'utf8');
-			const name = await libName(join(sequence.dir, previous));
-			await writeFile(probe, content.replaceAll('__CRATE__', name));
+			if (!crateName) {
+				failures.push(`${sequence.name}: step ${previous} has no [lib] name`);
+			}
+			probeSource = probeSource.replaceAll('__CRATE__', crateName);
+			await writeFile(probe, probeSource);
 		}
+
 		const probeResult = cargo(
 			['test', '--quiet', '--test', 'prior_probe'],
-			join(sequence.dir, previous),
+			previousDir,
 		);
 		await rm(probe, { force: true });
 
 		const infrastructure = /(rust-lld|rmeta|failed to load|error: linking|can't find crate)/i.test(
 			probeResult.output,
 		);
-		const meaningful = /(error\[E\d+\]|test result: FAILED)/.test(
+		const verdict = probeVerdict(
 			probeResult.output,
+			crateName || 'todo_web',
+			probeSource,
 		);
 		const failedOnPrevious =
-			probeResult.status !== 0 && !infrastructure && meaningful;
+			probeResult.status !== 0 && !infrastructure && verdict.failed;
+		const ranOrWrongReason =
+			probeResult.status === 0
+				? 'PASSED (proof is broken)'
+				: `failed for the wrong reason: ${verdict.reason}`;
 		console.log(
 			`  new test on ${previous}: ${
 				infrastructure
 					? 'infrastructure failure (not counted)'
 					: failedOnPrevious
-						? 'failed as expected'
-						: 'PASSED (proof is broken)'
+						? `failed as expected (${verdict.reason})`
+						: ranOrWrongReason
 			}`,
 		);
 		if (!failedOnPrevious) {
 			failures.push(
 				infrastructure
 					? `${sequence.name}: step ${label} probe hit a toolchain/linker error`
-					: `${sequence.name}: step ${label} passed on ${previous}`,
+					: probeResult.status === 0
+						? `${sequence.name}: step ${label} passed on ${previous}`
+						: `${sequence.name}: step ${label} probe failed for the wrong reason (${verdict.reason})`,
 			);
 		}
 	}

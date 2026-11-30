@@ -122,6 +122,21 @@ function manifest(step: number): string {
 		deps.push(`tokio = { version = "${versions.tokio}", features = ["full"] }`);
 		dev.push(`tempfile = "${versions.tempfile}"`);
 	}
+	if (step === 2) {
+		// The step-03 probe needs a runtime, a temp dir, and the SQLx types.
+		dev.push(`tokio = { version = "${versions.tokio}", features = ["full"] }`);
+		dev.push(`tempfile = "${versions.tempfile}"`);
+		dev.push(
+			`sqlx = { version = "${versions.sqlx}", features = ["runtime-tokio", "sqlite", "macros"] }`,
+		);
+	}
+	if (step === 3) {
+		// The step-04 probe drives the router, so the previous step needs the
+		// HTTP test stack even though its app code has no routes yet.
+		dev.push(`axum = "${versions.axum}"`);
+		dev.push(`tower = { version = "0.5.3", features = ["util"] }`);
+		dev.push(`http-body-util = "0.1.5"`);
+	}
 	if (step >= 4) {
 		deps.push(`askama = "${versions.askama}"`);
 		deps.push(`axum = "${versions.axum}"`);
@@ -196,7 +211,7 @@ for (let step = 0; step <= 12; step++) {
 	}
 
 	await write(join(dest, 'Cargo.toml'), manifest(step));
-	if (step >= 3) await copy(join(app, 'Cargo.lock'), join(dest, 'Cargo.lock'));
+	if (step >= 2) await copy(join(app, 'Cargo.lock'), join(dest, 'Cargo.lock'));
 	await write(
 		join(dest, '.gitignore'),
 		'/target\n/todos.db*\n',

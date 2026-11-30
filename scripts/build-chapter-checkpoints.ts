@@ -213,6 +213,8 @@ fn iterators_filter_and_count() {
 	{
 		label: 'f08',
 		pkg: 'foundation-08',
+		// f09's probe uses #[tokio::test]; this is a test-only dependency.
+		devDeps: ['tokio = { version = "1.54.1", features = ["full"] }'],
 		lib: `pub struct Task {
     pub title: String,
     pub done: bool,

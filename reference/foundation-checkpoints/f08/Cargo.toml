@@ -6,3 +6,6 @@ edition = "2024"
 [lib]
 name = "foundation_f08"
 
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["full"] }
