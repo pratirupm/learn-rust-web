@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<hgroup>
+  <h1>Log in</h1>
+  <p>Pick up where you left off.</p>
+</hgroup>
+
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/login">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="email">Email
+    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" required>
+  </label>
+  <label for="password">Password
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button type="submit">Log in</button>
+</form>
+
+<p><a href="/forgot-password">Forgot your password?</a></p>
+<p>New here? <a href="/signup">Create an account</a></p>
+{% endblock %}

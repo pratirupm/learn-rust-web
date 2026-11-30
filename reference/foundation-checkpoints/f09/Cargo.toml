@@ -1,0 +1,10 @@
+[package]
+name = "foundation-09"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "foundation_f09"
+
+[dependencies]
+tokio = { version = "1.54.1", features = ["full"] }

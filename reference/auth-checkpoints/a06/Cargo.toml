@@ -1,0 +1,10 @@
+[package]
+name = "auth-06"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "auth_a06"
+
+[dependencies]
+subtle = "2.6.1"

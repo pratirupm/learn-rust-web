@@ -13,7 +13,7 @@
     "links": "bun scripts/check-links.ts",
     "verify": "bun scripts/verify.ts",
     "checkpoints:build": "bun scripts/build-checkpoints.ts",
-    "checkpoints": "bun scripts/build-checkpoints.ts && bun scripts/checkpoints.ts",
+    "checkpoints": "bun scripts/build-checkpoints.ts && bun scripts/build-chapter-checkpoints.ts && bun scripts/checkpoints.ts",
     "app:check": "cd reference/todo-web && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "app:auth-check": "cd reference/todo-web-auth && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "concepts": "bun scripts/concepts.ts",

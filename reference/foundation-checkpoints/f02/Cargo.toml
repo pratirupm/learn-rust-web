@@ -1,0 +1,8 @@
+[package]
+name = "foundation-02"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "foundation_f02"
+

@@ -61,22 +61,46 @@ slugs, with the `/learn-rust-web` base preserved.
 
 ## Checkpoints
 
-`bun run checkpoints` still covers the twelve single-user app steps:
+`bun run checkpoints` runs three sequences and proves each new behavior test
+fails on the previous checkpoint and passes on its own.
+
+| Sequence | Checkpoints | Prior-step probes |
+|---|---|---|
+| Single-user app | `00…12` | 01–11 fail on the previous; 12 is the ship checkpoint |
+| First Rust | `f00…f09` | f01–f09 fail on the previous |
+| Accounts and security | `a00…a08` | a01–a07 fail on the previous; a08 is the 30-test app |
+
+The final lines of the run:
 
 ```console
-00: ok — 0 tests
+First Rust
+
+f00: ok — 0 test(s) passed
+f01: ok — 1 test(s) passed
+  new test on f00: failed as expected
 ...
-12: ok — 28 tests
-step 01 on checkpoint 00: failed as expected
+f09: ok — 1 test(s) passed
+  new test on f08: failed as expected
+
+Accounts and security
+
+a00: ok — 0 test(s) passed
+a01: ok — 1 test(s) passed
+  new test on a00: failed as expected
 ...
-step 11 on checkpoint 10: failed as expected
+a07: ok — 1 test(s) passed
+  new test on a06: failed as expected
+a08: ok — 30 test(s) passed
+  note: a08 is the full authenticated app; no prior-step probe.
+
+All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
-Those probes prove the test-first progression from the first edition. The new
-First Rust chapters are checked by the concept-order script and their standalone
-examples; the accounts/security arc is checked by the 30-test auth suite. Per-step
-checkpoint snapshots for the nine foundation chapters and eight auth chapters
-are the remaining QA task, not a claim made here.
+That is **27 prior-step probes** across the three sequences, plus the full
+30-test auth app and the 28-test single-user app at their ship checkpoints. The
+new checkpoint crates are behavior snapshots: each carries the chapter's small
+example and its test, not a full copy of the final app. The final app remains
+the source of truth for the book's code quotes.
 
 ## Visual and interaction pass
 

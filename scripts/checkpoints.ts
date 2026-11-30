@@ -1,24 +1,31 @@
 #!/usr/bin/env bun
 /**
- * Run every checkpoint, then prove each step's new test fails on the previous
- * checkpoint and passes on its own.
+ * Run every checkpoint sequence, then prove each step's new test fails on the
+ * previous checkpoint and passes on its own.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const root = process.cwd();
-const checkpoints = join(root, 'reference/checkpoints');
-const tests = join(root, 'scripts/checkpoint-tests');
-const target = join(checkpoints, 'target');
-const labels = Array.from({ length: 13 }, (_, i) => String(i).padStart(2, '0'));
+const sharedTarget = join(root, 'reference/checkpoints/target');
+
+type Sequence = {
+	name: string;
+	dir: string;
+	labels: string[];
+	/** Index of the last step that has a new behavior test to probe. */
+	probeThrough: number;
+	testFile: (label: string) => string;
+	missingProbeNote?: string;
+};
 
 type Run = { status: number; output: string };
 
 function cargo(args: string[], cwd: string): Run {
 	const result = spawnSync('cargo', args, {
 		cwd,
-		env: { ...process.env, CARGO_TARGET_DIR: target },
+		env: { ...process.env, CARGO_TARGET_DIR: sharedTarget },
 		encoding: 'utf8',
 	});
 	return {
@@ -43,48 +50,80 @@ function lastLines(output: string, count: number): string {
 		.join('\n');
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const sequences: Sequence[] = [
+	{
+		name: 'Single-user app',
+		dir: join(root, 'reference/checkpoints'),
+		labels: Array.from({ length: 13 }, (_, i) => pad(i)),
+		probeThrough: 11,
+		testFile: (label) =>
+			join(root, 'scripts/checkpoint-tests', `step${label}.rs`),
+		missingProbeNote: 'step 12 is the ship checkpoint',
+	},
+	{
+		name: 'First Rust',
+		dir: join(root, 'reference/foundation-checkpoints'),
+		labels: Array.from({ length: 10 }, (_, i) => `f${pad(i)}`),
+		probeThrough: 9,
+		testFile: (label) => join(root, 'reference/foundation-checkpoints', label, 'tests/step.rs'),
+	},
+	{
+		name: 'Accounts and security',
+		dir: join(root, 'reference/auth-checkpoints'),
+		labels: Array.from({ length: 9 }, (_, i) => `a${pad(i)}`),
+		probeThrough: 7,
+		testFile: (label) => join(root, 'reference/auth-checkpoints', label, 'tests/step.rs'),
+		missingProbeNote: 'a08 is the full authenticated app',
+	},
+];
+
 const failures: string[] = [];
-console.log('Checkpoint tests\n');
 
-for (const label of labels) {
-	const cwd = join(checkpoints, label);
-	const result = cargo(['test', '--quiet'], cwd);
-	const count = passed(result.output);
-	const ok = result.status === 0;
-	console.log(`${label}: ${ok ? 'ok' : 'FAILED'} — ${count} test(s) passed`);
-	if (!ok) {
-		failures.push(`checkpoint ${label} failed`);
-		console.error(lastLines(result.output, 8));
+for (const sequence of sequences) {
+	console.log(`\n${sequence.name}\n`);
+
+	for (const [index, label] of sequence.labels.entries()) {
+		const cwd = join(sequence.dir, label);
+		const result = cargo(['test', '--quiet'], cwd);
+		const count = passed(result.output);
+		const ok = result.status === 0;
+		console.log(`${label}: ${ok ? 'ok' : 'FAILED'} — ${count} test(s) passed`);
+		if (!ok) {
+			failures.push(`${sequence.name} checkpoint ${label} failed`);
+			console.error(lastLines(result.output, 8));
+		}
+
+		if (index === 0 || index > sequence.probeThrough) continue;
+
+		const previous = sequence.labels[index - 1] ?? '';
+		const probe = join(sequence.dir, previous, 'tests/prior_probe.rs');
+		await mkdir(join(sequence.dir, previous, 'tests'), { recursive: true });
+		await copyFile(sequence.testFile(label), probe);
+		const probeResult = cargo(
+			['test', '--quiet', '--test', 'prior_probe'],
+			join(sequence.dir, previous),
+		);
+		await rm(probe, { force: true });
+
+		const failedOnPrevious = probeResult.status !== 0;
+		console.log(
+			`  new test on ${previous}: ${
+				failedOnPrevious ? 'failed as expected' : 'PASSED (proof is broken)'
+			}`,
+		);
+		if (!failedOnPrevious) {
+			failures.push(
+				`${sequence.name}: step ${label} passed on ${previous}`,
+			);
+		}
+	}
+
+	if (sequence.missingProbeNote) {
+		console.log(`  note: ${sequence.missingProbeNote}; no prior-step probe.`);
 	}
 }
-
-console.log('\nNew-test progression\n');
-
-for (let step = 1; step <= 11; step++) {
-	const current = String(step).padStart(2, '0');
-	const previous = String(step - 1).padStart(2, '0');
-	const probe = join(checkpoints, previous, 'tests/prior_probe.rs');
-	const source = join(tests, `step${current}.rs`);
-
-	await mkdir(join(checkpoints, previous, 'tests'), { recursive: true });
-	await copyFile(source, probe);
-	const result = cargo(['test', '--quiet', '--test', 'prior_probe'], join(checkpoints, previous));
-	await rm(probe, { force: true });
-
-	const failedOnPrevious = result.status !== 0;
-	console.log(
-		`step ${current} on checkpoint ${previous}: ${
-			failedOnPrevious ? 'failed as expected' : 'PASSED (proof is broken)'
-		}`,
-	);
-	if (!failedOnPrevious) {
-		failures.push(`step ${current} passed on checkpoint ${previous}`);
-	}
-}
-
-console.log(
-	'\nstep 12: ship checkpoint — full reference suite, no new behavior test to fail first.',
-);
 
 if (failures.length > 0) {
 	console.error(`\n${failures.length} checkpoint problem(s):`);
@@ -92,4 +131,6 @@ if (failures.length > 0) {
 	process.exit(1);
 }
 
-console.log('\nAll 12 behaviors fail on the previous checkpoint and pass on their own.');
+console.log(
+	'\nAll checkpointed behaviors fail on the previous checkpoint and pass on their own.',
+);
