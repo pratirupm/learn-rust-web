@@ -116,6 +116,18 @@ const banned: Array<{
 		severity: 'error',
 	},
 	{
+		pattern: /\bas you (?:may )?know\b/gi,
+		rule: 'assumed-rust',
+		message: 'define the concept instead of assuming it',
+		severity: 'error',
+	},
+	{
+		pattern: /\brecall that\b/gi,
+		rule: 'assumed-rust',
+		message: 'state the fact instead of asking the reader to recall it',
+		severity: 'error',
+	},
+	{
 		pattern: /\bjust\b/gi,
 		rule: 'tone',
 		message: '"just" can make a stuck reader feel behind',

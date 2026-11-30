@@ -217,4 +217,4 @@ changes; the benefit is that a page which builds is a page whose fields exist.
 
 The page exists. Next, a form that changes something.
 
-Next: [forms and redirects](/learn-rust-web/part-2/forms-and-redirects/).
+Next: [forms and redirects](/learn-rust-web/part-3/forms-and-redirects/).

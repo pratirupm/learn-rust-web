@@ -313,4 +313,4 @@ baseline JavaScript-free, so POST is the honest choice.
 
 The list is alive. Next, it learns to narrow itself and edit a title.
 
-Next: [filters and editing](/learn-rust-web/part-3/filters-and-editing/).
+Next: [filters and editing](/learn-rust-web/part-4/filters-and-editing/).

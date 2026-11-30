@@ -284,4 +284,4 @@ never sees this page unless they edit the URL by hand.
 
 Every route works from inside the process. Next, we prove it from outside.
 
-Next: [from the outside](/learn-rust-web/part-3/from-the-outside/).
+Next: [from the outside](/learn-rust-web/part-4/from-the-outside/).

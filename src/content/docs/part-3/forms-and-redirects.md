@@ -317,4 +317,4 @@ POST. For forms, `303` is the clear instruction.
 
 Creating works. Next, failures get a type and a status code instead of a panic.
 
-Next: [errors become responses](/learn-rust-web/part-2/errors-become-responses/).
+Next: [errors become responses](/learn-rust-web/part-3/errors-become-responses/).

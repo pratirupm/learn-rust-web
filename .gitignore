@@ -5,3 +5,5 @@ dist/
 reference/todo-web/target/
 reference/todo-web/todos.db*
 reference/checkpoints/target/
+reference/todo-web-auth/target/
+reference/todo-web-auth/todos.db*

@@ -11,10 +11,12 @@ same. The subject is new: HTTP, HTML, SQLite, and async Rust.
 
 ## Who this book is for
 
-Readers who know some Rust: variables, functions, `struct`, `enum`, `Option`,
-`Result`, tests, Cargo, and enough Git to commit a file. They have never built a
-web server, used a database, or written async Rust. Every page is written for a
-smart, motivated person meeting this material for the first time.
+Readers who can already program in another language: variables, functions,
+loops, lists, and enough terminal to run a command. They have never written
+Rust, used Git, built a web server, used a database, or written async Rust.
+Every page is written for a smart, motivated person meeting this material for
+the first time. Comparisons to classes, interfaces, null, exceptions, and
+garbage collection are allowed; a specific previous language is never assumed.
 
 ## The voice
 
@@ -36,20 +38,23 @@ Every teaching step follows the same shape:
 1. **Opening: 2–4 short paragraphs.** What we're adding, why it matters, what
    it will feel like when it works. No lists, no meta ("in this step you will
    learn…"), no time estimates.
-2. **The behavior.** One sentence that states the contract the test will check.
-3. **Write the failing test.** The test code, the file it lives in, the exact
+2. **New words.** A short list or table of the Rust and web words this step
+   introduces, each with a one-line plain-language meaning.
+3. **The behavior.** One sentence that states the contract the test will check.
+4. **Write the failing test.** The test code, the file it lives in, the exact
    command, and the real failure output.
-4. **Make it pass.** The smallest change that satisfies the test, the exact
+5. **Make it pass.** The smallest change that satisfies the test, the exact
    command, and the real passing output.
-5. **Clean up.** Rename, split, or simplify while the test protects the
+6. **Clean up.** Rename, split, or simplify while the test protects the
    behavior.
-6. **If something went wrong.** Real messages and the fix, as plain text.
-7. **Save this step.** A short Git sequence: `status`, `add`, `commit`.
-8. **Going deeper.** Optional depth at the end, wrapped in
+7. **If something went wrong.** Real messages and the fix, as plain text.
+8. **Save this step.** A short Git sequence: `status`, `add`, `commit`.
+9. **Going deeper.** Optional depth at the end, wrapped in
    `<details>…</details>`. Skippable without missing the build.
-9. **A one-line closing** that points at what's next — never "step 4".
+10. **A one-line closing** that points at what's next — never "step 4".
 
-Target length: **500–2,000 words of prose** per step. Code blocks and terminal
+Target length: **700–1,400 words** for a First Rust step, **700–2,000 words**
+for an app or security step. Code blocks and terminal
 transcripts are not prose; a code-heavy step can run longer without exceeding
 the reader-facing target. Start pages and appendices are shorter.
 
@@ -64,6 +69,9 @@ the reader-facing target. Start pages and appendices are shorter.
 - **No time estimates** and no "you build / answer key" meta blocks.
 - **No invented output.** Every command and every line of output comes from a
   real run on the pinned toolchain in `rust-toolchain.toml`.
+- **No assumed Rust.** Every Rust, Git, SQL, HTTP, and async word is defined
+  where it first appears. "As you know", "recall that", and "obviously" are
+  banned.
 - **No deprecated crates.** Askama is used through its own `Template` trait;
   `askama_axum` is not part of this book.
 - **No JavaScript in the app.** The finished todo app works with JavaScript
@@ -126,6 +134,7 @@ Use at most a handful per step. If everything is highlighted, nothing is.
 ## Checklist for every step
 
 - [ ] Opening is plain-language, short, and free of meta
+- [ ] Every new Rust or web word is defined at first use
 - [ ] The behavior is one sentence before the test
 - [ ] The test is written and shown failing before the code
 - [ ] One idea per section; headings say what the section does
@@ -135,7 +144,7 @@ Use at most a handful per step. If everything is highlighted, nothing is.
 - [ ] No banned vocabulary (`bun run lint` is clean)
 - [ ] No chapter numbers, no CI talk, no time estimates
 - [ ] "Going deeper" is genuinely skippable
-- [ ] Length within 500–2,000 words
+- [ ] Length within 700–1,400 (First Rust) or 700–2,000 (app/security)
 - [ ] Code still matches the reference app (`bun run verify` is clean)
 
 ## Tooling

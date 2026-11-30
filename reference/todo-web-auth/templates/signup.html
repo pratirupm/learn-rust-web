@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<hgroup>
+  <h1>Create account</h1>
+  <p>Your tasks stay private to your account.</p>
+</hgroup>
+
+{% if !error.is_empty() %}
+<article>
+  <p><strong>{{ error }}</strong></p>
+</article>
+{% endif %}
+
+<form method="post" action="/signup">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="email">Email
+    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" required>
+  </label>
+  <label for="password">Password
+    <input type="password" id="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+  </label>
+  <button type="submit">Sign up</button>
+</form>
+
+<p>Already have an account? <a href="/login">Log in</a></p>
+{% endblock %}

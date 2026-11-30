@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Forgot password{% endblock %}
+
+{% block content %}
+<hgroup>
+  <h1>Forgot password</h1>
+  <p>We will email you a link to choose a new password.</p>
+</hgroup>
+
+{% if !message.is_empty() %}
+<article>
+  <p>{{ message }}</p>
+</article>
+{% endif %}
+
+<form method="post" action="/forgot-password">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="email">Email
+    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" required>
+  </label>
+  <button type="submit">Send reset link</button>
+</form>
+
+<p><a href="/login">Back to log in</a></p>
+{% endblock %}

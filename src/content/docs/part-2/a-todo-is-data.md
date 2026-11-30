@@ -261,4 +261,4 @@ needs next.
 
 The rules are ready. Next, they get a place to live between runs.
 
-Next: [a store you can test](/learn-rust-web/part-1/a-store-you-can-test/).
+Next: [a store you can test](/learn-rust-web/part-2/a-store-you-can-test/).

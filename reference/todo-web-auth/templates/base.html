@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Todo{% endblock %}</title>
+  <link rel="stylesheet" href="/static/pico.min.css">
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul>
+        <li><a href="/"><strong>Todo</strong></a></li>
+      </ul>
+      <ul>
+        {% if !current_email.is_empty() %}
+        <li><small>{{ current_email }}</small></li>
+        <li>
+          <form method="post" action="/logout">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit" class="secondary outline">Log out</button>
+          </form>
+        </li>
+        {% else %}
+        <li><a href="/login">Log in</a></li>
+        <li><a href="/signup">Sign up</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

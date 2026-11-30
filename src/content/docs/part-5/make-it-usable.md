@@ -205,4 +205,4 @@ to keep the focus on Rust, not on a design system.
 The app looks like something a person can use. Next, we prove it still works and
 write down how to run it.
 
-Next: [ship the app](/learn-rust-web/part-4/ship-the-app/).
+Next: [ship the app](/learn-rust-web/part-5/ship-the-app/).

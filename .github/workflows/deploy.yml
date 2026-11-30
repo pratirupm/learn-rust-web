@@ -33,6 +33,12 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
           cargo test
+      - name: Authenticated app checks
+        working-directory: reference/todo-web-auth
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
       - run: bun run checkpoints
 
   build:

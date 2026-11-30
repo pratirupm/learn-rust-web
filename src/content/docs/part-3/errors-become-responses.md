@@ -198,4 +198,4 @@ errors are part of the form, server errors are part of the log.
 
 Errors have a shape. Next, the list gets buttons.
 
-Next: [read, toggle, delete](/learn-rust-web/part-3/read-toggle-delete/).
+Next: [read, toggle, delete](/learn-rust-web/part-4/read-toggle-delete/).

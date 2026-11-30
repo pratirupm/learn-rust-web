@@ -356,4 +356,4 @@ usual fix. The compiler names the offending value; start there.
 
 The app is proven from outside. Next, it gets a UI that behaves on a phone.
 
-Next: [make it usable](/learn-rust-web/part-4/make-it-usable/).
+Next: [make it usable](/learn-rust-web/part-5/make-it-usable/).

@@ -275,4 +275,4 @@ the behavior under test is the whole process.
 
 The server answers. Next, it needs a page to answer with.
 
-Next: [HTML from Rust](/learn-rust-web/part-2/html-from-rust/).
+Next: [HTML from Rust](/learn-rust-web/part-3/html-from-rust/).

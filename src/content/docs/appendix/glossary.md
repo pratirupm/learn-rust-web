@@ -71,3 +71,51 @@ and cannot outlive its owner. Structs that store text use `String`.
 
 **WAL** — SQLite's write-ahead log mode, which lets readers work while a writer
 writes.
+
+**account** — a user row with an email and a password hash.
+
+**Argon2id** — the password hashing algorithm used in Parts 6–7. Slow and
+memory-hard by design.
+
+**authentication** — proving who a user is.
+
+**authorization** — deciding what that user may touch.
+
+**cookie** — a small value the browser stores and sends back to the same site.
+
+**CSRF** — cross-site request forgery: another site makes the browser submit a
+form with the user's cookie.
+
+**CSP** — Content Security Policy: response headers that limit what a page may
+load or run.
+
+**enumeration** — learning which emails or ids exist by comparing responses.
+
+**hash** — a one-way fingerprint. Passwords and session tokens are stored as
+hashes, never plaintext.
+
+**HSTS** — a header that tells browsers to use HTTPS for this site.
+
+**IDOR** — insecure direct object reference: changing an id in a URL to reach
+another user's data.
+
+**`HttpOnly`** — a cookie flag that hides the value from JavaScript.
+
+**migration** — a versioned change to a database schema.
+
+**rate limit** — a cap on attempts in a time window.
+
+**reset token** — a random, single-use secret that authorizes one password
+change.
+
+**salt** — random data added before hashing so equal passwords produce different
+hashes.
+
+**`SameSite`** — a cookie rule that limits which cross-site requests send it.
+
+**`Secure`** — a cookie flag that sends the value only over HTTPS.
+
+**session** — server-side state that represents a signed-in browser.
+
+**token rotation** — issuing a new session token at sign-in and deleting the old
+one.

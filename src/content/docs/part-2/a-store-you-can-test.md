@@ -271,4 +271,4 @@ boring.
 
 The store works. Next, the app gets a door for HTTP to knock on.
 
-Next: [a server that answers](/learn-rust-web/part-2/a-server-that-answers/).
+Next: [a server that answers](/learn-rust-web/part-3/a-server-that-answers/).

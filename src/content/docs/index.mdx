@@ -1,9 +1,9 @@
 ---
 title: Learn Rust Web with Tests
-description: Build a server-rendered todo app, one failing test at a time.
+description: Learn Rust from zero by building a real web app, one failing test at a time.
 template: splash
 hero:
-  tagline: Build a server-rendered todo app, one failing test at a time.
+  tagline: Learn Rust from zero by building a real web app, one failing test at a time.
   image:
     file: ../../assets/hero.svg
     alt: A browser window with a todo list
@@ -11,38 +11,38 @@ hero:
     - text: Start here
       link: /learn-rust-web/start/who-this-is-for/
       icon: right-arrow
-    - text: See the finished app
-      link: /learn-rust-web/start/what-you-will-build/
+    - text: Rust for programmers
+      link: /learn-rust-web/start/rust-for-programmers/
       variant: minimal
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 <CardGrid>
-	<Card title="Write the test first" icon="pencil">
-		Every behavior starts as a failing test. Then we write the smallest code
-		that makes it pass, clean up, and save the step in Git.
+	<Card title="Rust from zero" icon="pencil">
+		Ownership, borrowing, structs, enums, traits, errors, and async — taught
+		for someone who already programs in another language.
 	</Card>
 	<Card title="A real web app" icon="laptop">
 		Forms, redirects, validation, SQLite, HTML templates, and a server that
 		keeps running. No JavaScript, no frontend framework.
 	</Card>
-	<Card title="Async without fear" icon="rocket">
-		tokio, axum, and SQLx arrive one layer at a time, each with a test that
-		proves the layer works before the next one lands.
+	<Card title="Accounts and security" icon="approve-check">
+		Signup, login, sessions, password reset, CSRF, per-user authorization,
+		security headers, and the tests that prove each one.
 	</Card>
-	<Card title="Finish with evidence" icon="approve-check">
-		The last steps run end-to-end tests over a real socket, check escaping,
-		restart the server, and fire twenty writes at once.
+	<Card title="Evidence, not vibes" icon="rocket">
+		Every behavior starts as a failing test. Every chapter ends with a
+		working state, and every code quote is checked against the app.
 	</Card>
 </CardGrid>
 
 ## What you need
 
-You can already write a little Rust: variables, functions, `struct`, `enum`,
-`Option`, `Result`, tests, and Cargo. You have never built a web server, used a
-database, or written async Rust. If that sounds like you, turn the page.
+You can already write a little code in some language. You have never written
+Rust, used Git, or built a web app. If that sounds like you, turn the page.
 
-The finished app is a todo list you can add to, tick off, edit, filter, and
-delete, with everything stored in SQLite and rendered by the server. It works
-with JavaScript disabled.
+The finished app is a private todo list: sign up, log in, add tasks, tick them
+off, edit, filter, and delete. Passwords are hashed, sessions are server-side,
+reset links are single-use, and one user cannot touch another user's tasks. It
+works with JavaScript disabled.

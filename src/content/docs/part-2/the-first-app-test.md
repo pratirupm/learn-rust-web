@@ -1,19 +1,18 @@
 ---
-title: One failing test
-description: Create the project, write a test for title validation, and watch it fail.
+title: The first app test
+description: Create the real project and make the first title rule pass.
 ---
 
-We are going to build a todo web app. It will keep a list of tasks, show them in
-a browser, and remember them between restarts. Before any of that, we need a way
-to know when a piece of it works.
+Now we build the real project. In First Rust we used scratch programs to learn
+the language. This time the code stays, grows into a web app, and gets tests
+that run for the rest of the book.
 
-The way is a test. A test is a small program that states what should happen. We
-write it first, run it, and watch it fail. Then we write the app code that makes
-it pass. When the test passes, the behavior is real, not hoped for.
+The first behavior is small: a task title must not be empty. We write the test
+before the function exists, watch the compiler complain, and add the smallest
+code that makes it pass. That loop is the engine of every step that follows.
 
-That loop is the engine of this book. Rust can feel strict at first. Tests and
-compiler messages turn that strictness into directions: something is wrong, here
-is where, here is what to change.
+Rust can feel strict at first. Tests and compiler messages turn that strictness
+into directions: something is wrong, here is where, here is what to change.
 
 ## Make a home for the app
 
@@ -313,4 +312,4 @@ same handler, the book introduces a typed error and a `From` conversion.
 
 The title rules are in place. Next, the app needs something to put a title on.
 
-Next: [a todo is data](/learn-rust-web/part-1/a-todo-is-data/).
+Next: [a todo is data](/learn-rust-web/part-2/a-todo-is-data/).

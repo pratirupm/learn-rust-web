@@ -12,9 +12,11 @@ the server failed.
 | `200` | OK | A page or the health check rendered normally |
 | `303` | See Other | A successful form POST; the browser follows with GET |
 | `400` | Bad Request | `?filter=lol`; the query cannot be parsed |
-| `404` | Not Found | A path or task id that does not exist |
+| `403` | Forbidden | A POST without a valid CSRF token |
+| `404` | Not Found | A path, task id, or another user's task |
 | `405` | Method Not Allowed | `GET /todos`; the path exists but only accepts POST |
-| `422` | Unprocessable Entity | The form body parsed but the title is empty or too long |
+| `422` | Unprocessable Entity | The form parsed but a value breaks a rule |
+| `429` | Too Many Requests | Too many login or reset attempts |
 | `500` | Internal Server Error | A database or template failure |
 
 ## 303 and the refresh button
@@ -40,6 +42,16 @@ points at the validation function.
 A `404` says the resource is not there. A `405` says the path is there but the
 method is not allowed. If `GET /todos` returned `404`, a caller would think the
 route was missing; `405` says “try POST.”
+
+For another user's task, return `404`, not `403`. A `403` confirms that the id
+exists, which is an information leak. The task is not visible to this user, so
+“not found” is the honest answer.
+
+## 403 and 429
+
+A `403` means “I understood you and I refuse.” A missing CSRF token is the
+common case. A `429` means “slow down”; the response should include a
+`Retry-After` header when the wait is known.
 
 ## 500
 

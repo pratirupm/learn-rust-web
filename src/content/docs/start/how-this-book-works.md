@@ -3,9 +3,13 @@ title: How this book works
 description: The test loop, the Git loop, and how to read the code and errors.
 ---
 
-Each step adds one behavior. We describe it, write a test for it, and run the
-test. The test fails. Then we write the smallest code that makes it pass, run
-the test again, clean up, and commit.
+The book has two kinds of steps. The First Rust steps teach one language idea
+with a small program and a test. The app steps add one behavior to the todo app
+with a test. Both use the same loop.
+
+We describe the behavior, write a test for it, and run the test. The test
+fails. Then we write the smallest code that makes it pass, run the test again,
+clean up, and commit.
 
 That loop repeats until the app is done. A failing test is a clear next step,
 which helps when the language and the web are both new.
